@@ -122,6 +122,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
   let until = Infinity;
   let hand = "left";         // which of its hands is punching
   let target = "head";       // where its punch is going: "head" or "body"
+  let punch = "straight";    // how it is thrown: "straight" or "hook"
   let result = null;         // how its last punch ended: "hit", "slipped", "blocked" or "ducked"
   let open = "closed";       // on Hard: the one target left open, or "closed"
   let wasOpen = "closed";    // what was open before the last change
@@ -198,13 +199,16 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
   }
 
   function startAttack(time, ms, where, counter) {
-    hand = random() < 0.5 ? "left" : "right";
+    // One roll picks the hand and whether it is a straight or a hook.
+    const roll = random();
+    hand = roll < 0.5 ? "left" : "right";
+    punch = (roll * 2) % 1 < 0.5 ? "straight" : "hook";
     target = where;
     aimedAt = head;
     dodgedAt = -Infinity;
     duckedAt = -Infinity;
     go("windup", time, ms);
-    onEvent({ type: "windup", hand, target, counter });
+    onEvent({ type: "windup", hand, target, punch, counter });
   }
 
   function next(time) {
@@ -369,6 +373,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
         progress,
         hand,
         target,
+        punch,
         result,
         cover,
         coverWhere: coveredWhere,

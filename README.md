@@ -42,5 +42,5 @@ directly from a folder will not work. Either:
 - `src/skeleton.js`: draws the boxer as an anatomical skeleton over the camera picture
 - `src/session.js`: remembers a round for the replay and picks its highlights
 - `src/replay3d.js`: the 3D replay, drawn with its own small 3D camera onto an ordinary canvas
-- `tools/`: draws a replay frame to a picture without a browser, for checking the 3D scene
+- `tools/`: draws the opponent or a replay frame to a picture without a browser, for checking how things look
 - `tests/`: checks for move recognition and opponent behaviour, run with `npm test`

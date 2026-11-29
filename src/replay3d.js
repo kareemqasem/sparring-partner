@@ -260,6 +260,8 @@ const GLOVE = {
   coverBody: { f: 0.32, u: 1.2, l: 0.05 },
   loaded: { f: -0.04, u: 1.45, l: 0.3 },
   loadedBody: { f: 0, u: 1.1, l: 0.28 },
+  loadedHook: { f: 0.06, u: 1.45, l: 0.46 },
+  loadedBodyHook: { f: 0.06, u: 1.08, l: 0.44 },
 };
 // Where its punches are aimed: the boxer's head and body in guard. If the
 // boxer has moved off that spot, the punch visibly misses.
@@ -268,7 +270,16 @@ const AIM = { head: v(BOXER_X + 0.1, 1.5, 0), body: v(BOXER_X + 0.16, 1.12, 0) }
 function opponentJoints(view) {
   const hurt = view.state === "hurt" ? 1 - view.progress : 0;
   const lean = view.state === "recover" ? 0.1 : 0;
-  const chest = v(OPPONENT_X - 0.04 - lean + hurt * 0.05, 1.42, 0);
+  // It bends its knees and dips to go to the body, and drives in behind
+  // every punch.
+  const attacking = view.state === "windup" || view.state === "strike";
+  const thrown = view.state === "strike"
+    ? (view.progress < 0.35 ? ease(view.progress / 0.35) : 1 - ease((view.progress - 0.35) / 0.65))
+    : 0;
+  const loading = view.state === "windup" ? ease(Math.min(1, view.progress / 0.45)) : attacking ? 1 : 0;
+  const dip = view.target === "body" ? 0.1 * loading + 0.08 * thrown : 0;
+  const drive = attacking ? 0.1 * thrown - 0.03 * loading * (1 - thrown) : 0;
+  const chest = v(OPPONENT_X - 0.04 - lean - drive + hurt * 0.05, 1.42 - dip, 0);
   const j = {
     leftHip: v(OPPONENT_X, HIP_HEIGHT, 0.1),
     rightHip: v(OPPONENT_X, HIP_HEIGHT, -0.1),
@@ -290,6 +301,8 @@ function opponentJoints(view) {
   };
   const punching = view.hand === "left" ? -1 : 1;
   const toBody = view.target === "body";
+  const hook = view.punch === "hook";
+  const loadedName = (toBody ? "loadedBody" : "loaded") + (hook ? "Hook" : "");
   const k = ease(view.shift ?? 1);
 
   for (const side of [-1, 1]) {
@@ -307,10 +320,12 @@ function opponentJoints(view) {
     } else if (view.state === "guard" && view.cover > 0) {
       hand = lerp3(guard, glove(view.coverWhere === "body" ? "coverBody" : "cover", side), ease(view.cover));
     } else if (side === punching && view.state === "windup") {
-      hand = lerp3(guard, glove(toBody ? "loadedBody" : "loaded", side), ease(Math.min(1, p / 0.4)));
+      hand = lerp3(guard, glove(loadedName, side), ease(Math.min(1, p / 0.4)));
     } else if (side === punching && view.state === "strike") {
       const out = p < 0.35 ? ease(p / 0.35) : 1 - ease((p - 0.35) / 0.65);
-      hand = lerp3(glove(toBody ? "loadedBody" : "loaded", side), toBody ? AIM.body : AIM.head, out);
+      hand = lerp3(glove(loadedName, side), toBody ? AIM.body : AIM.head, out);
+      // A hook swings out wide on its way in.
+      if (hook) hand = add(hand, v(0, 0, side * 0.16 * Math.sin(Math.PI * out)));
     }
     const shoulder = side === 1 ? j.leftShoulder : j.rightShoulder;
     // Elbows hang down and out; one lifts away to show an open flank.

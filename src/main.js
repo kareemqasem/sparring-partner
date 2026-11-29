@@ -5,13 +5,13 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=20";
-import { createMoveDetector } from "./moves.js?v=20";
-import { createOpponent } from "./opponent.js?v=20";
-import { drawOpponent } from "./ring.js?v=20";
-import { drawSkeleton } from "./skeleton.js?v=20";
-import { createSession, pickHighlights } from "./session.js?v=20";
-import { createReplay, highlightPlan } from "./replay3d.js?v=20";
+import { createTracker } from "./pose.js?v=21";
+import { createMoveDetector } from "./moves.js?v=21";
+import { createOpponent } from "./opponent.js?v=21";
+import { drawOpponent } from "./ring.js?v=21";
+import { drawSkeleton } from "./skeleton.js?v=21";
+import { createSession, pickHighlights } from "./session.js?v=21";
+import { createReplay, highlightPlan } from "./replay3d.js?v=21";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -26,7 +26,8 @@ const recordBtn = document.getElementById("record");
 const guidedBtn = document.getElementById("guided");
 const punchesBtn = document.getElementById("punches");
 const bodyBtn = document.getElementById("body");
-const recordButtons = [recordBtn, guidedBtn, punchesBtn, bodyBtn];
+const hooksBtn = document.getElementById("hooks");
+const recordButtons = [recordBtn, guidedBtn, punchesBtn, bodyBtn, hooksBtn];
 const debugEl = document.getElementById("debug");
 const stageEl = document.getElementById("stage");
 const ringCanvas = document.getElementById("ring");
@@ -178,6 +179,17 @@ const DRILLS = {
       { move: "duck", reps: 6 },
     ],
     file: "sparring-body-recording.json",
+  },
+  // Body hooks against slips: both move the head sideways, so they are
+  // recorded together to tell them apart.
+  hooks: {
+    blocks: [
+      { move: "liver hook", reps: 6 },
+      { move: "side hook", reps: 6 },
+      { move: "slip left", reps: 6 },
+      { move: "slip right", reps: 6 },
+    ],
+    file: "sparring-hook-recording.json",
   },
 };
 
@@ -376,6 +388,7 @@ recordBtn.addEventListener("click", () => startRecording(null));
 guidedBtn.addEventListener("click", () => startRecording("all"));
 punchesBtn.addEventListener("click", () => startRecording("punches"));
 bodyBtn.addEventListener("click", () => startRecording("body"));
+hooksBtn.addEventListener("click", () => startRecording("hooks"));
 
 // Sparring: the opponent, what you see and hear when things happen, and the score.
 let sparring = false;
