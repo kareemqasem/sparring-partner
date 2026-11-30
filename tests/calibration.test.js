@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, scoreRecording, unpackFrame } from "../src/calibration.js";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, scoreRecording, unpackFrame } from "../src/calibration.js";
+import { TUNING } from "../src/moves.js";
 import { makeRecording } from "./helpers/boxer.js";
 
 test("scores a clean recording", () => {
@@ -61,4 +62,37 @@ test("speed slows the movement but keeps the cues", () => {
   assert.deepEqual(slow.cues, fast.cues);
   const wristAt = (r, ms) => r.frames.find((f) => f.t >= r.cues[0].t + ms).image.leftWrist[1];
   assert.ok(wristAt(slow, 150) > wristAt(fast, 150)); // still on its way out
+});
+
+const net = (s) => Object.values(s.perMove).reduce((n, m) => n + m.hit, 0) - s.wrongCalls;
+
+test("fitTuning finds a slower boxer", () => {
+  const recording = makeRecording([{ move: "cross", reps: 6 }], { speed: 0.6 });
+  const { tuning, before, after } = fitTuning(recording);
+  assert.ok(before.perMove.cross.hit < 6);
+  assert.equal(after.perMove.cross.hit, 6);
+  assert.ok(tuning.rearMinSpeed < TUNING.rearMinSpeed);
+});
+
+test("fitTuning never gets worse", () => {
+  for (const speed of [1, 0.8, 0.6]) {
+    const recording = makeRecording([{ move: "jab", reps: 3 }, { move: "left hook", reps: 3 }], { speed });
+    const { before, after } = fitTuning(recording);
+    assert.ok(net(after) >= net(before), `speed ${speed}`);
+  }
+});
+
+test("fitTuning changes nothing when nothing is detected", () => {
+  const recording = makeRecording([{ move: "jab", reps: 0 }]);
+  recording.cues = [{ t: 3000, move: "jab" }];
+  const { tuning, after } = fitTuning(recording);
+  assert.deepEqual(tuning, {});
+  assert.equal(after.perMove.jab.hit, 0);
+});
+
+test("fits a full drill quickly", () => {
+  const recording = makeRecording(CALIBRATION_DRILL.blocks);
+  const started = Date.now();
+  fitTuning(recording);
+  assert.ok(Date.now() - started < 5000);
 });
