@@ -159,10 +159,10 @@ test("summary fatigue", () => {
   const lower = { ...wristDown("left", 0.2), ...wristDown("right", 0.2) };
   for (let s = 0; s < 90; s++) {
     // 30 punches in the first 30 s, 15 in the last 30 s.
-    if (s < 30 || (s >= 60 && s % 2 === 0)) watcher.punch("jab", now());
+    if (s < 30 || (s >= 60 && s % 2 === 0)) watcher.punch("jab", Math.round(now()));
     hold(s >= 60 ? lower : REST, 1000);
   }
-  const out = watcher.summary(0, now());
+  const out = watcher.summary(0, Math.round(now()));
   assert.ok(Math.abs(out.punchRate.first - 60) < 0.01);
   assert.ok(Math.abs(out.punchRate.last - 30) < 0.01);
   assert.ok(Math.abs(out.guardHeight.last - out.guardHeight.first - 0.2) < 0.02);
