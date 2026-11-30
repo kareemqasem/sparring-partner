@@ -31,7 +31,7 @@ masters push them to stay composed under pressure.
 4. **An opponent that rattles you.** The opponent gets a face that turns
    creepier over the round and when you slip up, and backs off when you stay
    composed.
-5. **The masters' voice.** Quotes from the warrior books, tied to what is
+
    happening in the session, not just shown at random.
 6. **Five grounds.** Each ring has its own place to fight in.
 
@@ -96,6 +96,11 @@ saved progress.
 4. The opponent's face and the masters' voice
 5. The five grounds (environments)
 6. Wind and Void opponents (new styles; an opponent with no tells)
+7. Fight footage (split-screen video you can save)
+
+Guard tracking is part of project 1, because the face, the composure score and
+the coach all depend on it. The order of 7 is the designer's call. It stands on
+its own and could move earlier.
 
 ---
 
@@ -114,6 +119,29 @@ calls out a move, beeps, and saves a labelled recording. Calibration reuses that
   right hook 4/6", so the owner can see which moves it still struggles with.
 - Calibration can be redone any time (new room, new camera position). It should
   be suggested if recognition looks off during a session.
+
+### Guard tracking (owner asked for this)
+
+The coach must be able to see the owner's guard. Using the same tracked points
+as move recognition (wrists, elbows, shoulders, nose), detect:
+
+- **Guard down:** hands below the chin while not punching, for longer than a
+  short grace time.
+- **Dropping the other hand during a punch,** e.g. the right falling while
+  jabbing.
+- **Slow return:** a hand slow to come back to guard after a punch.
+- **Chin up / square stance:** head lifting, shoulders turning flat to the
+  opponent.
+- **Fatigue:** punch rate falling and guard height sinking across a round.
+
+Calibration also records the owner's own guard position (where their hands sit
+in a good guard), so "down" is measured against their guard, not a fixed
+number. Feet and footwork are out of scope: most camera setups only see the
+upper body.
+
+These signals feed the opponent's face (section 4), the composure score and
+the coach. They are recorded per round, so progress shows over weeks ("guard
+drops after the jab down 40% this month").
 
 **Designer's call: trials are protected from misreads.**
 - A trial will not start while any move that trial relies on reads below 5 of
@@ -277,9 +305,12 @@ first third.
 
 Two voices, kept clearly apart so the owner always knows who is talking:
 
-- **The coach** ties a quote to something real: "You dropped your guard after
-  the jab. *All warfare is based on deception.*" Used between rounds and in
-  results, and to introduce lessons.
+- **The coach** guides the owner from what guard tracking sees: a short call
+  during the round ("Hands up!", "Right hand back after the jab"), and a quote
+  tied to it between rounds and in results: "You dropped your guard after the
+  jab. *All warfare is based on deception.*" The coach also introduces lessons.
+  Designer's call: live calls stay short and are spaced out (no more than one
+  every few seconds) so they don't drown out the fight.
 - **The opponent** speaks only in the last stretch, low and slow, turning the
   masters' words against the owner: "*Every battle is won before it is
   fought.*"
@@ -329,6 +360,26 @@ The scene must not compete with the opponent: the opponent and its signals
   (rarely attacks first, punishes misses), a southpaw (mirrored).
 - **Void:** an opponent with no wind-up warning and no eye tell, relying on
   reading it from posture alone.
+
+## 7. Fight footage
+
+Owner's choice: **split-screen video** of a round, saved to the device.
+
+- Left half: the owner's camera video, with the tracked skeleton drawn over it.
+  Right half: the opponent in the ring, as the owner saw it. Both the same size.
+- A strip along the bottom carries the round clock, the opponent's stage and
+  the coach's calls as they happened.
+- Recording is a switch the owner turns on before a round, because it can slow
+  older laptops. The video is kept in memory during the round and becomes a
+  file only when the owner presses Save after it. Nothing is uploaded, so the
+  privacy promise holds. Unsaved footage is gone when the next round starts.
+- Expect roughly 50 to 100 MB for a three-minute round.
+- The existing 3D skeleton replay and its "save as video" stay as they are.
+
+**Builder decides:** recording uses the browser's built-in recorder on a canvas
+that draws both halves. The existing "save as video" for the 3D replay already
+does this for one canvas, so reuse its approach. Pick a resolution and bitrate
+that keep tracking smooth on a mid-range laptop.
 
 ## Left to the builder
 
