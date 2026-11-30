@@ -2,7 +2,7 @@
 // saved frames through the move detector and count how many cued reps it
 // recognised.
 
-import { createMoveDetector, TUNING } from "./moves.js";
+import { createMoveDetector, TUNING } from "./moves.js?v=22";
 
 export const CALIBRATION_DRILL = {
   blocks: [
@@ -18,7 +18,7 @@ export const CUE_TO_MOVE = {
   "body right hook": "side shot",
 };
 
-const EARLY_MS = 150;
+const EARLY_MS = 400;
 const LATE_MS = 1500;
 
 const unpackPoints = (points) => {

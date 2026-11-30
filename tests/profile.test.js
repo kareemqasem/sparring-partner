@@ -71,3 +71,8 @@ test("readiness: weak moves are those short of the hit minimum or never scored",
 test("readiness: meeting the minimum is ready", () => {
   assert.deepEqual(readiness({ jab: { hit: 5, total: 6 } }, ["jab"]), { ok: true, weak: [] });
 });
+
+test("a missing storage is handled", () => {
+  assert.equal(loadProfile(null), null);
+  assert.equal(saveProfile(null, PROFILE), false);
+});

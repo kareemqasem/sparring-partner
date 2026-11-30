@@ -5,16 +5,16 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=21";
-import { createMoveDetector } from "./moves.js?v=21";
-import { createOpponent } from "./opponent.js?v=21";
-import { drawOpponent } from "./ring.js?v=21";
-import { drawSkeleton } from "./skeleton.js?v=21";
-import { createSession, pickHighlights } from "./session.js?v=21";
-import { createReplay, highlightPlan } from "./replay3d.js?v=21";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=21";
-import { loadProfile, saveProfile } from "./profile.js?v=21";
-import { createGuardWatcher } from "./guard.js?v=21";
+import { createTracker } from "./pose.js?v=22";
+import { createMoveDetector } from "./moves.js?v=22";
+import { createOpponent } from "./opponent.js?v=22";
+import { drawOpponent } from "./ring.js?v=22";
+import { drawSkeleton } from "./skeleton.js?v=22";
+import { createSession, pickHighlights } from "./session.js?v=22";
+import { createReplay, highlightPlan } from "./replay3d.js?v=22";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=22";
+import { loadProfile, saveProfile } from "./profile.js?v=22";
+import { createGuardWatcher } from "./guard.js?v=22";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -406,7 +406,15 @@ hooksBtn.addEventListener("click", () => startRecording("hooks"));
 
 // Calibration: fit the detector to this boxer, keep the result on this device
 // and show how well each move is now recognised.
-let profile = loadProfile(localStorage);
+// Reading window.localStorage itself throws when site data is blocked.
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+let profile = loadProfile(storage);
 let rebuildDetector = () => {};
 let workingOut = false;
 let resultsMode = "round"; // "round" or "calibration": what #again does
@@ -417,8 +425,10 @@ const moveLabel = (cue) => {
 };
 
 function startCalibration() {
+  sparBtn.disabled = true;
   startRecording("calibrate", (data) => {
     workingOut = true;
+    for (const button of recordButtons) button.disabled = true;
     setStatus("Working it out...");
     // Let the browser paint the message before the fit blocks the page.
     requestAnimationFrame(() =>
@@ -434,27 +444,30 @@ function startCalibration() {
             guard,
             scores: fit.after.perMove,
           };
-          const saved = saveProfile(localStorage, profile);
+          const saved = saveProfile(storage, profile);
           rebuildDetector();
-          showCalibrationReport(profile, saved);
+          showCalibrationReport(profile, saved, guard !== null && guard !== undefined);
         } catch (err) {
           console.error(err);
           setStatus("Calibration could not finish. Try again.", true);
         } finally {
           workingOut = false;
+          for (const button of recordButtons) button.disabled = false;
+          sparBtn.disabled = false;
         }
       }, 50),
     );
   });
 }
 
-function showCalibrationReport(done, saved) {
+function showCalibrationReport(done, saved, guardSeen = true) {
   resultsMode = "calibration";
   againBtn.textContent = "Recalibrate";
   resultsTitle.textContent = "Calibration";
-  resultsDetail.textContent = saved
-    ? "Saved on this device."
-    : "Couldn't save on this device. It will apply until you close the page.";
+  resultsDetail.textContent =
+    (saved ? "Saved on this device." : "Couldn't save on this device. It will apply until you close the page.") +
+    (guardSeen ? "" : " Couldn't see your guard clearly. Recalibrate to turn on guard tracking.");
+  replayOpenBtn.hidden = true;
   resultsList.innerHTML = "";
   for (const { move } of CALIBRATION_DRILL.blocks) {
     const score = done.scores?.[move] ?? { hit: 0, total: 0 };
@@ -650,6 +663,7 @@ function endRound(why) {
     );
   }
   resultsMode = "round";
+  replayOpenBtn.hidden = false;
   againBtn.textContent = "Go again";
   resultsTitle.textContent = why === "stopped" ? "Round stopped" : "Round over";
   resultsDetail.textContent =

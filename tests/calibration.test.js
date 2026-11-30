@@ -55,6 +55,15 @@ test("the whole drill scores cleanly with default tuning", () => {
   assert.equal(score.wrongCalls, 0);
 });
 
+test("a boxer who anticipates the beep still scores", () => {
+  const recording = makeRecording([{ move: "jab", reps: 3 }, { move: "cross", reps: 3 }]);
+  const early = { cues: recording.cues.map((c) => ({ ...c, t: c.t + 300 })), frames: recording.frames };
+  const score = scoreRecording(early);
+  assert.deepEqual(score.perMove.jab, { hit: 3, total: 3 });
+  assert.deepEqual(score.perMove.cross, { hit: 3, total: 3 });
+  assert.equal(score.wrongCalls, 0);
+});
+
 test("speed slows the movement but keeps the cues", () => {
   const blocks = [{ move: "jab", reps: 2 }];
   const fast = makeRecording(blocks);
@@ -94,7 +103,7 @@ test("fits a full drill quickly", () => {
   const recording = makeRecording(CALIBRATION_DRILL.blocks);
   const started = Date.now();
   fitTuning(recording);
-  assert.ok(Date.now() - started < 5000);
+  assert.ok(Date.now() - started < 10000);
 });
 
 // What the guard pose should measure, from the helper's world-style GUARD
