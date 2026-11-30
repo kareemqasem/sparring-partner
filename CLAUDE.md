@@ -20,3 +20,16 @@ No code, setup or installs until I've approved the plan. Small, obvious fixes
 what you changed.
 
 If I say "just do it" or "skip the questions", follow that for that request only.
+
+## Rule: stay within Anthropic's terms
+
+Everything we do on this project, including my prompts and your actions, must
+follow Anthropic's Terms of Service and Usage Policy.
+
+- If a request might not comply, say so plainly before doing anything, and
+  suggest a way to get what I want that does.
+- Respect other people's copyright. For the warrior books, quote only
+  public-domain translations (such as Lionel Giles's 1910 *Art of War*), or keep
+  quotes short and credit the source.
+- Don't copy another game's or app's characters, art, music or branding.
+- Keep the promise that camera video never leaves my device.
