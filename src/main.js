@@ -12,6 +12,8 @@ import { drawOpponent } from "./ring.js?v=21";
 import { drawSkeleton } from "./skeleton.js?v=21";
 import { createSession, pickHighlights } from "./session.js?v=21";
 import { createReplay, highlightPlan } from "./replay3d.js?v=21";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=21";
+import { loadProfile, saveProfile } from "./profile.js?v=21";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -27,12 +29,13 @@ const guidedBtn = document.getElementById("guided");
 const punchesBtn = document.getElementById("punches");
 const bodyBtn = document.getElementById("body");
 const hooksBtn = document.getElementById("hooks");
-const recordButtons = [recordBtn, guidedBtn, punchesBtn, bodyBtn, hooksBtn];
+const recordButtons = [recordBtn, guidedBtn, punchesBtn, bodyBtn, hooksBtn, calibrateBtn];
 const debugEl = document.getElementById("debug");
 const stageEl = document.getElementById("stage");
 const ringCanvas = document.getElementById("ring");
 const ringCtx = ringCanvas.getContext("2d");
 const sparBtn = document.getElementById("spar");
+const calibrateBtn = document.getElementById("calibrate");
 const scoreEl = document.getElementById("score");
 const voiceBox = document.getElementById("voice");
 const calloutsEl = document.getElementById("callouts");
@@ -151,6 +154,8 @@ const BLOCK_LEAD_MS = 3000; // time to hear the punch name and get set
 const BEEP_GAP_MS = 2000;
 
 const DRILLS = {
+  // Calibration: the recording is fitted on the device and never saved as a file.
+  calibrate: { ...CALIBRATION_DRILL },
   // Every move called out by name, one every few seconds, four times round.
   all: {
     rounds: 4,
@@ -254,7 +259,7 @@ function tone(pitch, seconds = 0.15, shape = "sine", loudness = 0.4) {
 
 const beep = () => tone(880);
 
-function startRecording(drillName) {
+function startRecording(drillName, onDone = null) {
   if (round) endRound("quit");
   closeReplay();
   resultsEl.hidden = true;
@@ -279,6 +284,7 @@ function startRecording(drillName) {
     frames: [],
     moves: [],
     announced: false,
+    onDone,
   };
   for (const button of recordButtons) button.disabled = true;
 }
@@ -373,9 +379,16 @@ function record(frame, now) {
     frames: recording.frames,
   };
   const name = recording.file;
+  const onDone = recording.onDone;
   recording = null;
   say("Done");
   flash("done");
+
+  if (onDone) {
+    for (const button of recordButtons) button.disabled = false;
+    onDone(data);
+    return;
+  }
 
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
@@ -389,6 +402,74 @@ guidedBtn.addEventListener("click", () => startRecording("all"));
 punchesBtn.addEventListener("click", () => startRecording("punches"));
 bodyBtn.addEventListener("click", () => startRecording("body"));
 hooksBtn.addEventListener("click", () => startRecording("hooks"));
+
+// Calibration: fit the detector to this boxer, keep the result on this device
+// and show how well each move is now recognised.
+let profile = loadProfile(localStorage);
+let rebuildDetector = () => {};
+let workingOut = false;
+let resultsMode = "round"; // "round" or "calibration": what #again does
+
+const moveLabel = (cue) => {
+  const name = CUE_TO_MOVE[cue] ?? cue;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+function startCalibration() {
+  startRecording("calibrate", (data) => {
+    workingOut = true;
+    setStatus("Working it out...");
+    // Let the browser paint the message before the fit blocks the page.
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        try {
+          const fit = fitTuning(data, STANCE);
+          const guard = measureGuard(data);
+          profile = {
+            version: 1,
+            calibratedAt: new Date().toISOString(),
+            stance: STANCE,
+            tuning: fit.tuning,
+            guard,
+            scores: fit.after.perMove,
+          };
+          const saved = saveProfile(localStorage, profile);
+          rebuildDetector();
+          showCalibrationReport(profile, saved);
+        } catch (err) {
+          console.error(err);
+          setStatus("Calibration could not finish. Try again.", true);
+        } finally {
+          workingOut = false;
+        }
+      }, 50),
+    );
+  });
+}
+
+function showCalibrationReport(done, saved) {
+  resultsMode = "calibration";
+  againBtn.textContent = "Recalibrate";
+  resultsTitle.textContent = "Calibration";
+  resultsDetail.textContent = saved
+    ? "Saved on this device."
+    : "Couldn't save on this device. It will apply until you close the page.";
+  resultsList.innerHTML = "";
+  for (const { move } of CALIBRATION_DRILL.blocks) {
+    const score = done.scores?.[move] ?? { hit: 0, total: 0 };
+    const row = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = moveLabel(move);
+    dd.textContent = score.hit + " / " + score.total + (score.hit < 5 ? " \u00b7 weak" : "");
+    row.append(dt, dd);
+    resultsList.append(row);
+  }
+  resultsEl.hidden = false;
+  setStatus("Calibration done.");
+}
+
+calibrateBtn.addEventListener("click", startCalibration);
 
 // Sparring: the opponent, what you see and hear when things happen, and the score.
 let sparring = false;
@@ -535,6 +616,8 @@ function endRound(why) {
           ["Defence", faced ? Math.round((100 * s.avoided) / faced) + "%" : "-"],
           ["Hits taken", s.taken],
         ];
+  resultsMode = "round";
+  againBtn.textContent = "Go again";
   resultsTitle.textContent = why === "stopped" ? "Round stopped" : "Round over";
   resultsDetail.textContent =
     (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + finished.level + " / " +
@@ -672,7 +755,7 @@ replayCloseBtn.addEventListener("click", () => {
 });
 
 sparBtn.addEventListener("click", () => (round ? endRound("quit") : startRound()));
-againBtn.addEventListener("click", startRound);
+againBtn.addEventListener("click", () => (resultsMode === "calibration" ? startCalibration() : startRound()));
 closeResultsBtn.addEventListener("click", () => {
   closeReplay();
   resultsEl.hidden = true;
@@ -693,8 +776,9 @@ function drawRing(now) {
 }
 
 function run(tracker) {
-  const detector = createMoveDetector({
+  const buildDetector = () => createMoveDetector({
     stance: STANCE,
+    tuning: profile?.tuning ?? {},
     onMove(move) {
       const now = performance.now();
       const guided = recording && recording.guided;
@@ -711,6 +795,11 @@ function run(tracker) {
       }
     },
   });
+
+  let detector = buildDetector();
+  rebuildDetector = () => {
+    detector = buildDetector();
+  };
 
   let lastVideoTime = -1;
   let frames = 0;
@@ -729,7 +818,9 @@ function run(tracker) {
       const frame = tracker.track(video, now);
       const points = frame ? frame.image : null;
       draw(points);
-      setStatus(describeView(points));
+      if (!workingOut) {
+        setStatus(describeView(points) + (profile ? "" : " Tip: press Calibrate so it learns your punches."));
+      }
       detector.update(frame, now);
       record(frame, now);
       if (round && recorder) recorder.frame(now - round.startedAt, frame, opponent.view(now));
@@ -778,6 +869,7 @@ startBtn.addEventListener("click", async () => {
     const tracker = await createTracker();
     startBtn.hidden = true;
     sparBtn.hidden = false;
+    calibrateBtn.hidden = false;
     for (const el of [modeLabel, levelLabel, lengthLabel]) el.hidden = false;
     calloutsEl.hidden = false;
     toolsEl.hidden = false;
