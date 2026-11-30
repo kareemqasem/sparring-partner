@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, scoreRecording, unpackFrame } from "../src/calibration.js";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard, scoreRecording, unpackFrame } from "../src/calibration.js";
 import { TUNING } from "../src/moves.js";
-import { makeRecording } from "./helpers/boxer.js";
+import { GUARD, makeRecording } from "./helpers/boxer.js";
 
 test("scores a clean recording", () => {
   const recording = makeRecording([{ move: "jab", reps: 6 }, { move: "cross", reps: 6 }]);
@@ -95,4 +95,34 @@ test("fits a full drill quickly", () => {
   const started = Date.now();
   fitTuning(recording);
   assert.ok(Date.now() - started < 5000);
+});
+
+// What the guard pose should measure, from the helper's world-style GUARD
+// through the same world-to-image mapping as toFrame.
+const imageY = (name) => 1 + GUARD[name][1] * 0.8;
+const guardWidth = Math.abs(GUARD.leftShoulder[0] - GUARD.rightShoulder[0]) * 0.5;
+const wantDrop = (wrist) => (imageY(wrist) - imageY("nose")) / guardWidth;
+
+test("measures the lead-in", () => {
+  const guard = measureGuard(makeRecording([{ move: "jab", reps: 2 }]));
+  assert.ok(Math.abs(guard.leftDrop - wantDrop("leftWrist")) < 0.02);
+  assert.ok(Math.abs(guard.rightDrop - wantDrop("rightWrist")) < 0.02);
+  const chin = ((imageY("leftShoulder") + imageY("rightShoulder")) / 2 - imageY("nose")) / guardWidth;
+  assert.ok(Math.abs(guard.chin - chin) < 0.02);
+  assert.ok(Math.abs(guard.depth) < 0.02);
+});
+
+test("uses the median", () => {
+  const recording = makeRecording([{ move: "jab", reps: 2 }]);
+  const hipY = 1 + -0.1 * 0.8;
+  for (let i = 0; i < 5; i++) recording.frames[i * 10].image.rightWrist[1] = hipY;
+  const guard = measureGuard(recording);
+  assert.ok(Math.abs(guard.rightDrop - wantDrop("rightWrist")) < 0.02);
+});
+
+test("too little to go on", () => {
+  const recording = makeRecording([{ move: "jab", reps: 2 }]);
+  assert.equal(measureGuard({ cues: recording.cues, frames: recording.frames.slice(0, 15) }), null);
+  const blind = recording.frames.map((f) => ({ t: f.t }));
+  assert.equal(measureGuard({ cues: recording.cues, frames: blind }), null);
 });

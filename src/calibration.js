@@ -106,3 +106,48 @@ export function fitTuning(recording, stance = "orthodox", keys = FIT_KEYS) {
   for (const key of keys) if (current[key] !== undefined && current[key] !== TUNING[key]) tuning[key] = current[key];
   return { tuning, before, after: bestScore };
 }
+
+// ---- Guard pose -------------------------------------------------------------
+// Where the boxer's own hands, chin and shoulders sit in the quiet lead-in,
+// in body widths (shoulder width in the picture), so it holds at any distance.
+
+const MIN_GUARD_FRAMES = 20;
+const MIN_VISIBILITY = 0.5;
+const GUARD_POINTS = ["nose", "leftShoulder", "rightShoulder", "leftWrist", "rightWrist"];
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+// { leftDrop, rightDrop, chin, depth } or null if the lead-in gave too little to go on.
+export function measureGuard(recording) {
+  const firstCue = recording.cues.length ? Math.min(...recording.cues.map((c) => c.t)) : Infinity;
+  const samples = { leftDrop: [], rightDrop: [], chin: [], depth: [] };
+  for (const frame of recording.frames) {
+    if (frame.t >= firstCue) break;
+    const body = unpackFrame(frame);
+    if (!body) continue;
+    const { nose, leftShoulder, rightShoulder, leftWrist, rightWrist } = body.image;
+    if (!GUARD_POINTS.every((name) => (body.image[name]?.visibility ?? 0) >= MIN_VISIBILITY)) continue;
+    const width = Math.abs(leftShoulder.x - rightShoulder.x);
+    if (width <= 0) continue;
+    samples.leftDrop.push((leftWrist.y - nose.y) / width);
+    samples.rightDrop.push((rightWrist.y - nose.y) / width);
+    samples.chin.push(((leftShoulder.y + rightShoulder.y) / 2 - nose.y) / width);
+    const ls = body.world.leftShoulder;
+    const rs = body.world.rightShoulder;
+    if (ls && rs) {
+      const span = Math.hypot(ls.x - rs.x, ls.y - rs.y, ls.z - rs.z);
+      if (span > 0) samples.depth.push(Math.abs(ls.z - rs.z) / span);
+    }
+  }
+  if (samples.leftDrop.length < MIN_GUARD_FRAMES) return null;
+  return {
+    leftDrop: median(samples.leftDrop),
+    rightDrop: median(samples.rightDrop),
+    chin: median(samples.chin),
+    depth: samples.depth.length ? median(samples.depth) : 0,
+  };
+}
