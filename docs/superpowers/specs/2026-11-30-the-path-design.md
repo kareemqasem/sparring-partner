@@ -1,6 +1,6 @@
 # The Path: design
 
-Status: draft for review · 2026-11-30
+Status: ready for owner approval · 2026-11-30
 
 ## Intent
 
@@ -178,6 +178,11 @@ Agreed with the owner:
 - **Three fixed days a week**, chosen up front (e.g. Mon/Wed/Fri).
 - **A training day counts only for a full session:** a warm-up drill plus a
   complete lesson or trial. The camera confirms the work was done.
+- **A failed trial still counts as a training day (owner agreed).** Showing up
+  and doing the full session keeps the week intact. Only passing the trial
+  moves the owner on to the next ring. A trial that ends with no result
+  because tracking was lost counts the same way if the rest of the session was
+  done.
 - **One reschedule per week,** only if made *in advance* of the missed day.
 - **Missing a committed day:** the owner must **re-pass the last trial of their
   current ring** before going further. Firm, but recoverable in one session.
