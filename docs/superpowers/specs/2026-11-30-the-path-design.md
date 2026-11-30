@@ -31,9 +31,12 @@ masters push them to stay composed under pressure.
 4. **An opponent that rattles you.** The opponent gets a face that turns
    creepier over the round and when you slip up, and backs off when you stay
    composed.
-
+5. **The masters' voice.** Quotes from the warrior books, tied to what is
    happening in the session, not just shown at random.
 6. **Five grounds.** Each ring has its own place to fight in.
+7. **A coach that sees your guard.** It spots a dropped guard and other habits
+   and guides you during and after the round.
+8. **Fight footage.** A split-screen video of a round you can save.
 
 ## Non-goals (for now)
 
