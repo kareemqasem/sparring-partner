@@ -191,6 +191,11 @@ Agreed with the owner:
   previous ring's trial.
 - A reschedule moves a day to another day in the same week, and must be made
   before the original day ends.
+- **Several misses (owner agreed):** each missed day adds one re-pass of that
+  trial, capped at three in a row.
+- **Planned breaks (owner agreed):** the owner can mark a break in advance
+  (injury, travel, rest), with a start and end date. Committed days inside a
+  break don't count as missed. A break can't be added after the fact.
 - The free modes (Sparring, Defense, the level picker) stay available outside
   the path. They don't count toward the week.
 - Honour system: the app doesn't try to stop the owner from cheating by
@@ -293,6 +298,11 @@ success, before a trial), so the coach can pick a fitting one.
 ## 5. The five grounds
 
 Mockup: https://claude.ai/artifact/49kVrUXRaMi2Yjav9evfFo (a private page)
+
+**Look (owner's choice): cyber.** Every ground is drawn in the app's existing
+black, grey and red, not full colour. Red stays reserved for what matters in
+the fight (gloves, open targets, the opponent's eyes), so the scenery is
+mostly greys with only small touches of dark red.
 
 Each ring has its own place to fight, drawn behind the opponent:
 
