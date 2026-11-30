@@ -21,6 +21,18 @@ what you changed.
 
 If I say "just do it" or "skip the questions", follow that for that request only.
 
+## Rule: make plans visual
+
+Every plan and design must be easy to follow by looking, not only by reading:
+
+- Use **flowcharts** for how things happen in order (e.g. a calibration
+  session, a round).
+- Use **diagrams** for how the parts connect (which file feeds which).
+- Use **sketches** of the screens I'll see.
+- Keep the step-by-step details too, but lead with the pictures.
+- Put diagrams in the plan file itself (Mermaid, which GitHub shows as
+  pictures), and also give me a visual page I can open on my phone.
+
 ## Rule: stay within Anthropic's terms
 
 Everything we do on this project, including my prompts and your actions, must
