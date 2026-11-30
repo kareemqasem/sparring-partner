@@ -19,6 +19,8 @@ Version 1 goal: one working 3-minute round that scores hits and misses.
 - [x] Defense mode: it only attacks and builds from single punches to body shots to combinations of two and three; five hits stops the round
 - [x] Cyber theme (black, grey, red) and a spoken welcome
 - [x] 3D replay after a round: two glowing skeletons in a ring, as a full-round side view or a short highlight clip, with a button to save either as a video
+- [x] Calibration: learns your punches and your guard
+- [x] Guard tracking: tells you when your hands drop
 - [ ] Test and tune at home
 
 ## Run it

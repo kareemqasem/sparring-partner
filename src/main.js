@@ -14,6 +14,7 @@ import { createSession, pickHighlights } from "./session.js?v=21";
 import { createReplay, highlightPlan } from "./replay3d.js?v=21";
 import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=21";
 import { loadProfile, saveProfile } from "./profile.js?v=21";
+import { createGuardWatcher } from "./guard.js?v=21";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -545,6 +546,11 @@ function showScore() {
   });
 }
 
+// The guard watcher exists only during a round, and only with a calibrated guard.
+let guardWatcher = null;
+let lastHandsUp = -Infinity;
+const HANDS_UP_GAP_MS = 4000;
+
 const MAX_HITS = 5; // matches the opponent's maxHits for defense mode
 
 function startRound() {
@@ -567,6 +573,20 @@ function startRound() {
     aspect: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9,
   });
   closeReplay();
+  lastHandsUp = -Infinity;
+  guardWatcher = profile?.guard
+    ? createGuardWatcher({
+        guard: profile.guard,
+        stance: STANCE,
+        onEvent(event) {
+          if (event.type !== "guard down" && event.type !== "other hand down") return;
+          if (!round || event.time - lastHandsUp < HANDS_UP_GAP_MS) return;
+          lastHandsUp = event.time;
+          say("Hands up", { calm: true });
+          flash("hands up");
+        },
+      })
+    : null;
   sparring = true;
   resultsEl.hidden = true;
   for (const el of [levelEl, modeEl, lengthEl]) el.disabled = true;
@@ -592,6 +612,8 @@ function endRound(why) {
   opponent.stop();
   if (recorder && why !== "quit") lastSession = recorder.finish(s, lasted);
   recorder = null;
+  const watcher = guardWatcher;
+  guardWatcher = null;
   round = null;
   sparring = false;
   for (const el of [levelEl, modeEl, lengthEl]) el.disabled = false;
@@ -616,6 +638,17 @@ function endRound(why) {
           ["Defence", faced ? Math.round((100 * s.avoided) / faced) + "%" : "-"],
           ["Hits taken", s.taken],
         ];
+  if (watcher) {
+    const g = watcher.summary(finished.startedAt, finished.startedAt + lasted);
+    const c = (type) => g.counts[type] ?? 0;
+    rows.push(
+      ["Guard dropped", c("guard down")],
+      ["Other hand down", c("other hand down")],
+      ["Slow hands back", c("slow return")],
+      ["Punches/min", Math.round(g.punchRate.first) + " \u2192 " + Math.round(g.punchRate.last)],
+      ["Guard, last third", g.guardHeight.last - g.guardHeight.first < 0.1 ? "held" : "lower"],
+    );
+  }
   resultsMode = "round";
   againBtn.textContent = "Go again";
   resultsTitle.textContent = why === "stopped" ? "Round stopped" : "Round over";
@@ -788,6 +821,7 @@ function run(tracker) {
         if (!sparring) flash(move);
         showMove(move);
       }
+      if (guardWatcher) guardWatcher.punch(move, now);
       if (sparring) opponent.playerMove(move, now);
       if (round && recorder) recorder.move(now - round.startedAt, move);
       if (recording && recording.start !== null) {
@@ -822,6 +856,7 @@ function run(tracker) {
         setStatus(describeView(points) + (profile ? "" : " Tip: press Calibrate so it learns your punches."));
       }
       detector.update(frame, now);
+      if (guardWatcher) guardWatcher.update(frame, now);
       record(frame, now);
       if (round && recorder) recorder.frame(now - round.startedAt, frame, opponent.view(now));
 
