@@ -1,6 +1,6 @@
 # The Path (project 2): design
 
-Status: draft for review · 2026-12-01
+Status: ready for owner approval · 2026-12-01
 
 Builds on: `docs/superpowers/specs/2026-11-30-the-path-design.md` (section 2,
 "The Path") and project 1 (calibration and guard tracking, PR #2).
@@ -20,6 +20,7 @@ It is for the owner's own training (see the main design). Sharing comes later.
 ## Decisions the owner made
 
 - **15 minutes per session**, kept as one setting so it can change later.
+- **One Path session per day.**
 - **One lesson and one trial per ring.** About 10 training days per circle
   (roughly 3½ weeks at three days a week).
 - **Trials at medium difficulty:** a solid, focused effort passes about three
@@ -222,6 +223,13 @@ Pure, tested functions over a saved progress object:
     count reset.
   - **No result** (tracking lost) and **abandoned** sessions change nothing
     except the history.
+
+**One Path session per day (owner's choice).** Once a lesson or trial session
+has been completed or failed today (local date), the home screen says
+"Today's training is done. Next: <ring> <lesson|trial>" and only free training
+is open until tomorrow. Abandoned and no-result sessions don't use up the day,
+so you can start again. A "training day" on the home screen is a calendar day
+with a completed or failed session.
 
 **Designer's calls:**
 - **A lesson is completed by reaching the end of its timeline.** No score is
