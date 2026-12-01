@@ -32,6 +32,9 @@ Every plan and design must be easy to follow by looking, not only by reading:
 - Keep the step-by-step details too, but lead with the pictures.
 - Put diagrams in the plan file itself (Mermaid, which GitHub shows as
   pictures), and also give me a visual page I can open on my phone.
+- On that phone page, draw the diagrams and screens as real pictures (boxes,
+  arrows, mock screens), never as Mermaid or text code, which my phone shows
+  as code. Check the page at phone size before sending it.
 
 ## Rule: stay within Anthropic's terms
 
