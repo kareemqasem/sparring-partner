@@ -5,24 +5,25 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=27";
-import { createMoveDetector } from "./moves.js?v=27";
-import { createOpponent, LEVELS } from "./opponent.js?v=27";
-import { drawOpponent } from "./ring.js?v=27";
-import { createSession, pickHighlights } from "./session.js?v=27";
-import { createReplay, highlightPlan } from "./replay3d.js?v=27";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=27";
-import { guidedPlan } from "./drill-plan.js?v=27";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=27";
-import { createGuardWatcher } from "./guard.js?v=27";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
-import { createRonin } from "./ronin.js?v=27";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=27";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
-import { contentFor, CIRCLES, RINGS } from "./path-content.js?v=27";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=27";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=27";
+import { createTracker } from "./pose.js?v=28";
+import { createMoveDetector } from "./moves.js?v=28";
+import { createOpponent, LEVELS } from "./opponent.js?v=28";
+import { drawOpponent } from "./ring.js?v=28";
+import { createSession, pickHighlights } from "./session.js?v=28";
+import { createReplay, highlightPlan } from "./replay3d.js?v=28";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=28";
+import { guidedPlan } from "./drill-plan.js?v=28";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=28";
+import { createGuardWatcher } from "./guard.js?v=28";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=28";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=28";
+import { createRonin } from "./ronin.js?v=28";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=28";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=28";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=28";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=28";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=28";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=28";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -84,6 +85,7 @@ const pathQuoteEl = document.getElementById("path-quote");
 const pathOpponentEl = document.getElementById("path-opponent");
 const pathMessageEl = document.getElementById("path-message");
 const pathBeginBtn = document.getElementById("path-begin");
+const quizEl = document.getElementById("quiz");
 const pathMapEl = document.getElementById("path-map");
 const resetPathBtn = document.getElementById("reset-path");
 const pathEl = document.getElementById("path");
@@ -420,6 +422,11 @@ let profile = loadProfile(storage);
 // The Path: saved progress, and the home panel that shows today's session.
 let progress = loadProgress(storage);
 let cameraOn = false;
+// The weekly quote test. The pass is also kept here so blocked storage still
+// lets the boxer through for the life of the page; `quiz` is the test in
+// progress, kept across re-renders of the Path panel.
+let passedWeek = loadPassedWeek(storage);
+let quiz = null;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const roman = (n) => ROMAN[n] || String(n);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -465,8 +472,92 @@ function renderPath() {
   pathMessageEl.textContent = message;
   // No profile yet: the Path's own Calibrate button sits by the message.
   pathCalibrateBtn.hidden = !(cameraOn && !profile);
-  pathBeginBtn.hidden = !canBegin;
+  const testing = canBegin && syncQuiz(localDate(new Date()));
+  pathBeginBtn.hidden = !canBegin || testing;
   pathBeginBtn.textContent = lesson ? "Begin lesson" : "Begin trial";
+  quizEl.hidden = !testing;
+  if (testing) drawQuiz();
+}
+
+// Is the weekly test owed right now? Starts one (or keeps the one in progress)
+// and returns true; false when it is passed or can't be built, so Begin works.
+function syncQuiz(date) {
+  const stored = loadPassedWeek(storage);
+  if (stored && stored > (passedWeek || "")) passedWeek = stored;
+  const week = weekStart(date);
+  if (!isDue(passedWeek, date)) {
+    quiz = null;
+    return false;
+  }
+  if (quiz && quiz.week === week) return true;
+  const questions = buildTest(metQuotes(progress));
+  quiz = questions ? { week, round: questions, at: 0, missed: [], total: questions.length, retake: false, picked: null } : null;
+  return !!quiz;
+}
+
+function drawQuiz() {
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const q = quiz.round[quiz.at];
+  const head = (quiz.retake ? "RETAKE" : "WEEKLY TEST") + " \u00b7 " + (quiz.at + 1) + " of " + quiz.total;
+  const parts = [el("p", head, "quiz-head"), el("p", q.moment, "quiz-moment")];
+  if (quiz.picked === null) {
+    parts.push(el("p", "Which teaching fits?", "quiz-ask"));
+    q.choices.forEach((index) => {
+      const choice = el("button", "\u201c" + QUOTES[index] + "\u201d", "quiz-choice");
+      choice.type = "button";
+      choice.addEventListener("click", () => answerQuiz(index));
+      parts.push(choice);
+    });
+  } else {
+    const right = quiz.picked === q.quote;
+    parts.push(
+      el("p", right ? "\u2714 Right" : "\u2718 Not this one", "quiz-result " + (right ? "right" : "wrong")),
+      el("p", "\u201c" + QUOTES[q.quote] + "\u201d", "quiz-answer"),
+      el("p", "Why: " + q.why, "quiz-why")
+    );
+    const next = el("button", "Next \u2192", "quiz-next");
+    next.type = "button";
+    next.addEventListener("click", nextQuiz);
+    parts.push(next);
+  }
+  quizEl.replaceChildren(...parts);
+}
+
+function answerQuiz(index) {
+  if (!quiz || quiz.picked !== null) return;
+  quiz.picked = index;
+  if (index !== quiz.round[quiz.at].quote) quiz.missed.push(quiz.round[quiz.at]);
+  drawQuiz();
+  const next = quizEl.querySelector(".quiz-next");
+  if (next) next.focus();
+}
+
+function nextQuiz() {
+  if (!quiz || quiz.picked === null) return;
+  quiz.picked = null;
+  quiz.at++;
+  if (quiz.at >= quiz.round.length) {
+    if (quiz.missed.length) {
+      // Only the missed ones come back, with the choices in a new order.
+      quiz.round = quiz.missed.map((m) => reshuffle(m));
+      quiz.missed = [];
+      quiz.at = 0;
+      quiz.total = quiz.round.length;
+      quiz.retake = true;
+    } else {
+      passedWeek = quiz.week;
+      savePassedWeek(storage, quiz.week);
+      quiz = null;
+      renderPath();
+      return;
+    }
+  }
+  drawQuiz();
 }
 renderPath();
 
@@ -1268,6 +1359,11 @@ function beginPath() {
   const date = localDate(new Date());
   const day = today(progress, date);
   if (day.kind === "done") {
+    renderPath();
+    return;
+  }
+  // The weekly test comes first: Begin can't start a session while it is owed.
+  if (syncQuiz(date)) {
     renderPath();
     return;
   }
