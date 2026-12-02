@@ -108,3 +108,24 @@ test("never mutates", () => {
   recordResult(p, e("2026-12-02", "trial", "failed"));
   assert.deepEqual(p, copy);
 });
+
+test("corrupt history entries load as a fresh start and never throw", () => {
+  for (const history of [[null], [5], ["x"], [{ date: 3 }], [{}]]) {
+    const bad = { ...newProgress(), history };
+    const p = loadProgress({ getItem: () => JSON.stringify(bad) });
+    assert.deepEqual(p, newProgress());
+    assert.doesNotThrow(() => today(p, "2026-12-01"));
+  }
+});
+
+test("an entry that does not match the current step is only recorded", () => {
+  const p = newProgress();
+  for (const outcome of ["passed", "failed"]) {
+    const p2 = recordResult(p, e("2026-12-01", "trial", outcome));
+    assert.equal(p2.history.length, 1);
+    assert.equal(p2.circle, p.circle);
+    assert.equal(p2.ring, p.ring);
+    assert.equal(p2.step, "lesson");
+    assert.equal(p2.trialFails, 0);
+  }
+});

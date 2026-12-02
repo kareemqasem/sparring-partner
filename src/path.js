@@ -25,7 +25,8 @@ function valid(p) {
     RINGS.includes(p.ring) &&
     (p.step === "lesson" || p.step === "trial") &&
     isCount(p.trialFails) &&
-    Array.isArray(p.history)
+    Array.isArray(p.history) &&
+    p.history.every((h) => !!h && typeof h === "object" && typeof h.date === "string")
   );
 }
 
