@@ -7,7 +7,7 @@ export const ARENAS = [
   {
     id: "earth",
     name: "Bangkok ring",
-    ring: "earth",
+    ring: "EARTH",
     rules: [
       "The honest fight: normal warnings, normal pace.",
       "Your baseline: see how you box with nothing in the way.",
@@ -17,7 +17,7 @@ export const ARENAS = [
   {
     id: "water",
     name: "Riverside pier",
-    ring: "water",
+    ring: "WATER",
     rules: [
       "Rain hides its wind-ups: less warning before punches.",
       "More body shots: keep your elbows in.",
@@ -27,7 +27,7 @@ export const ARENAS = [
   {
     id: "fire",
     name: "Underground gym",
-    ring: "fire",
+    ring: "FIRE",
     rules: [
       "Firelight flickers: openings show and close faster.",
       "Miss and it counters hard.",
@@ -37,7 +37,7 @@ export const ARENAS = [
   {
     id: "wind",
     name: "Mountain temple",
-    ring: "wind",
+    ring: "WIND",
     rules: [
       "Gusts of pressure: shorter pauses between attacks.",
       "Two-punch combinations.",
@@ -47,7 +47,7 @@ export const ARENAS = [
   {
     id: "void",
     name: "Night dojo",
-    ring: "void",
+    ring: "VOID",
     rules: [
       "No warning beep before it punches.",
       "The shortest warnings: read its shoulders, not its tells.",

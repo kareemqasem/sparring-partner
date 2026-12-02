@@ -12,6 +12,10 @@ test("five arenas in ring order", () => {
     ARENAS.map((a) => a.name),
     ["Bangkok ring", "Riverside pier", "Underground gym", "Mountain temple", "Night dojo"],
   );
+  assert.deepEqual(
+    ARENAS.map((a) => a.ring),
+    ["EARTH", "WATER", "FIRE", "WIND", "VOID"],
+  );
   for (const arena of ARENAS) {
     assert.equal(arena.rules.length, 2, `${arena.id} has two rule lines`);
   }
@@ -88,6 +92,10 @@ test("caps and floors", () => {
   };
 
   assert.equal(fightOverrides("made", "wind", levels).comboChance, 0.9);
+  assert.equal(
+    fightOverrides("made", "fire", { made: { ...LEVELS.hard, counterChance: 0.8 } }).counterChance,
+    0.9,
+  );
   assert.equal(fightOverrides("made", "void", levels).comboWindupMs, 200);
 });
 
