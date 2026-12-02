@@ -2,9 +2,10 @@
 // saved frames through the move detector and count how many cued reps it
 // recognised.
 
-import { createMoveDetector, TUNING } from "./moves.js?v=22";
+import { createMoveDetector, TUNING } from "./moves.js?v=23";
 
 export const CALIBRATION_DRILL = {
+  countdown: true, // "3, 2, 1" before every rep (see drill-plan.js)
   blocks: [
     "jab", "cross", "left hook", "right hook", "slip left", "slip right",
     "block", "body jab", "body left hook", "body right hook",

@@ -5,16 +5,16 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=22";
-import { createMoveDetector } from "./moves.js?v=22";
-import { createOpponent } from "./opponent.js?v=22";
-import { drawOpponent } from "./ring.js?v=22";
-import { drawSkeleton } from "./skeleton.js?v=22";
-import { createSession, pickHighlights } from "./session.js?v=22";
-import { createReplay, highlightPlan } from "./replay3d.js?v=22";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=22";
-import { loadProfile, saveProfile } from "./profile.js?v=22";
-import { createGuardWatcher } from "./guard.js?v=22";
+import { createTracker } from "./pose.js?v=23";
+import { createMoveDetector } from "./moves.js?v=23";
+import { createOpponent } from "./opponent.js?v=23";
+import { drawOpponent } from "./ring.js?v=23";
+import { createSession, pickHighlights } from "./session.js?v=23";
+import { createReplay, highlightPlan } from "./replay3d.js?v=23";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=23";
+import { guidedPlan } from "./drill-plan.js?v=23";
+import { loadProfile, saveProfile } from "./profile.js?v=23";
+import { createGuardWatcher } from "./guard.js?v=23";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -126,10 +126,9 @@ function isSeen(point) {
   return point && (point.visibility ?? 1) >= MIN_VISIBILITY;
 }
 
-// Draws the boxer as a glowing skeleton over the camera picture.
-function draw(points) {
+// The camera picture is shown on its own; nothing is drawn over the boxer.
+function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawSkeleton(ctx, points, canvas.width, canvas.height, { colour: "#ffffff", glow: "#ffffff" });
 }
 
 // What the boxer needs in view for sparring: head, both shoulders, both hands.
@@ -150,9 +149,6 @@ const RECORD_COUNTDOWN_MS = 3000; // after you are in position
 const IN_POSITION_MS = 1500;      // how long you must hold position first
 const FAR_ENOUGH = 0.24;          // shoulders no wider than this share of the picture
 const FREE_LENGTH_MS = 15000;
-const CUE_GAP_MS = 2500;
-const BLOCK_LEAD_MS = 3000; // time to hear the punch name and get set
-const BEEP_GAP_MS = 2000;
 
 const DRILLS = {
   // Calibration: the recording is fitted on the device and never saved as a file.
@@ -201,40 +197,6 @@ const DRILLS = {
 
 let recording = null;
 
-// The plan for a guided recording:
-//   events: what to say, show or beep, and when
-//   cues:   the answer key saved to the file (which move was asked for when)
-//   blocks: for block drills, the stretch of time that belongs to each punch
-function guidedPlan(drill) {
-  const events = [];
-  const cues = [];
-  const blocks = [];
-  let t = 2000; // two quiet seconds in guard first
-
-  if (drill.blocks) {
-    for (const block of drill.blocks) {
-      const start = t;
-      events.push({ t, say: block.move + "s", show: block.move });
-      t += BLOCK_LEAD_MS;
-      for (let i = 0; i < block.reps; i++) {
-        events.push({ t, beep: true, show: block.move });
-        cues.push({ t, move: block.move });
-        t += BEEP_GAP_MS;
-      }
-      blocks.push({ start, end: t, move: block.move });
-    }
-  } else {
-    for (let round = 0; round < drill.rounds; round++) {
-      for (const move of drill.moves) {
-        events.push({ t, say: move, show: move });
-        cues.push({ t, move });
-        t += CUE_GAP_MS;
-      }
-    }
-  }
-  return { events, cues, blocks, lengthMs: t + 500 };
-}
-
 // Short sounds. Unlike the voice they play instantly, so they mark time exactly.
 let audio = null;
 
@@ -273,6 +235,7 @@ function startRecording(drillName, onDone = null) {
   unlockSound();
   recording = {
     guided,
+    countdown: Boolean(drill && drill.countdown),
     drill: drillName,
     file: guided ? drill.file : "sparring-recording.json",
     start: null,          // set once you are standing in position
@@ -355,7 +318,9 @@ function record(frame, now) {
       const done = recording.cues.filter((cue) => cue.t <= elapsed).length;
       setStatus(
         (recording.blocks.length
-          ? "Throw the named punch once on every beep, then return to guard. "
+          ? (recording.countdown
+              ? "On 3, 2, 1 get set; on the beep throw the named move once, then back to guard. "
+              : "Throw the named punch once on every beep, then return to guard. ")
           : "Do each move once when you hear it, then return to guard. ") +
           done + " of " + recording.cues.length + ".",
       );
