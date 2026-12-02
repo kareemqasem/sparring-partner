@@ -5,20 +5,22 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=26";
-import { createMoveDetector } from "./moves.js?v=26";
-import { createOpponent, LEVELS } from "./opponent.js?v=26";
-import { drawOpponent } from "./ring.js?v=26";
-import { createSession, pickHighlights } from "./session.js?v=26";
-import { createReplay, highlightPlan } from "./replay3d.js?v=26";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=26";
-import { guidedPlan } from "./drill-plan.js?v=26";
-import { loadProfile, saveProfile } from "./profile.js?v=26";
-import { createGuardWatcher } from "./guard.js?v=26";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=26";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=26";
-import { createRonin } from "./ronin.js?v=26";
-import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=26";
+import { createTracker } from "./pose.js?v=27";
+import { createMoveDetector } from "./moves.js?v=27";
+import { createOpponent, LEVELS } from "./opponent.js?v=27";
+import { drawOpponent } from "./ring.js?v=27";
+import { createSession, pickHighlights } from "./session.js?v=27";
+import { createReplay, highlightPlan } from "./replay3d.js?v=27";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=27";
+import { guidedPlan } from "./drill-plan.js?v=27";
+import { loadProfile, saveProfile } from "./profile.js?v=27";
+import { createGuardWatcher } from "./guard.js?v=27";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
+import { createRonin } from "./ronin.js?v=27";
+import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=27";
+import { loadProgress, saveProgress, newProgress, today, localDate, trainingDays } from "./path.js?v=27";
+import { contentFor } from "./path-content.js?v=27";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -72,6 +74,16 @@ const replayHighlightBtn = document.getElementById("replay-highlight");
 const replaySaveBtn = document.getElementById("replay-save");
 const replayCloseBtn = document.getElementById("replay-close");
 const replayStatus = document.getElementById("replay-status");
+const pathCircleEl = document.getElementById("path-circle");
+const pathDaysEl = document.getElementById("path-days");
+const pathTodayEl = document.getElementById("path-today");
+const pathTitleEl = document.getElementById("path-title");
+const pathQuoteEl = document.getElementById("path-quote");
+const pathOpponentEl = document.getElementById("path-opponent");
+const pathMessageEl = document.getElementById("path-message");
+const pathBeginBtn = document.getElementById("path-begin");
+const pathMapEl = document.getElementById("path-map");
+const resetPathBtn = document.getElementById("reset-path");
 
 const MIN_VISIBILITY = 0.5;
 const STANCE = "orthodox";
@@ -397,6 +409,76 @@ const storage = (() => {
 })();
 let profile = loadProfile(storage);
 
+// The Path: saved progress, and the home panel that shows today's session.
+let progress = loadProgress(storage);
+let cameraOn = false;
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const roman = (n) => ROMAN[n] || String(n);
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function renderPath() {
+  const day = today(progress, localDate(new Date()));
+  const { circle, ring } = day;
+  const content = contentFor(circle, ring);
+  pathCircleEl.textContent = "Circle " + roman(circle);
+  pathDaysEl.textContent = "Training day " + Math.min(trainingDays(progress, circle) + (day.kind === "done" ? 0 : 1), 10) + " of 10";
+  const at = ["earth", "water", "fire", "wind", "void"].indexOf(ring);
+  pathMapEl.querySelectorAll(".ring-node").forEach((node, i) => {
+    const state = i < at ? "done" : i === at ? "today" : "ahead";
+    node.setAttribute("class", "ring-node " + state);
+    node.querySelector(".mark").textContent = state === "done" ? "\u2713" : state === "today" ? "NOW" : "";
+  });
+  const kind = day.kind === "done" ? day.next.kind : day.kind;
+  const lesson = kind === "lesson";
+  pathTodayEl.textContent = "Today \u00b7 " + capital(ring) + " \u00b7 " + capital(kind);
+  pathTitleEl.textContent = lesson ? content.lesson.title : "The trial of " + capital(ring);
+  const quote = content.lesson.quote;
+  pathQuoteEl.hidden = !quote;
+  pathQuoteEl.replaceChildren();
+  if (quote) {
+    const source = document.createElement("small");
+    source.textContent = quote.source;
+    pathQuoteEl.append("\u201c" + quote.text + "\u201d", source);
+  }
+  const opp = lesson ? content.lesson.round.opponent : content.trial.opponent;
+  pathOpponentEl.replaceChildren();
+  const name = document.createElement("b");
+  name.textContent = opp.name;
+  const about = document.createElement("span");
+  about.textContent = opp.description;
+  pathOpponentEl.append(name, about);
+
+  let message = "";
+  let canBegin = false;
+  if (!cameraOn) message = "Start the camera to begin.";
+  else if (!profile) message = "Calibrate first so the Path can read your punches.";
+  else if (day.kind === "done") message = "Today's training is done. Next: " + capital(ring) + " " + day.next.kind + ".";
+  else canBegin = true;
+  pathMessageEl.textContent = message;
+  pathBeginBtn.hidden = !canBegin;
+  pathBeginBtn.textContent = lesson ? "Begin lesson" : "Begin trial";
+}
+renderPath();
+
+// Resetting needs two clicks within four seconds (no pop-up).
+let resetTimer = null;
+resetPathBtn.addEventListener("click", () => {
+  if (resetTimer === null) {
+    resetPathBtn.textContent = "Press again to reset";
+    resetTimer = setTimeout(() => {
+      resetTimer = null;
+      resetPathBtn.textContent = "Reset the Path";
+    }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetTimer = null;
+  resetPathBtn.textContent = "Reset the Path";
+  progress = newProgress();
+  saveProgress(storage, progress);
+  renderPath();
+});
+
 // The voice the app speaks with: the one picked on the setup screen, or a male
 // voice found automatically. The browser lists its voices a moment after the
 // page loads, so the picker fills in when they arrive.
@@ -461,6 +543,7 @@ function startCalibration() {
             scores: fit.after.perMove,
           };
           const saved = saveProfile(storage, profile);
+          renderPath();
           rebuildDetector();
           showCalibrationReport(profile, saved, guard !== null && guard !== undefined);
         } catch (err) {
@@ -1090,6 +1173,8 @@ startBtn.addEventListener("click", async () => {
     sparBtn.hidden = false;
     calibrateBtn.hidden = false;
     sparringEl.hidden = false;
+    cameraOn = true;
+    renderPath();
     calloutsEl.hidden = false;
     toolsEl.hidden = false;
     flash("ready");

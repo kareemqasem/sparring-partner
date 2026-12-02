@@ -2,7 +2,7 @@
 // in (localStorage in the page, a fake in tests) and every storage call is
 // guarded so a blocked or throwing storage never throws out of here.
 
-import { RINGS } from "./path-content.js?v=26";
+import { RINGS } from "./path-content.js?v=27";
 
 export const PATH_KEY = "codeOfWar.path";
 
