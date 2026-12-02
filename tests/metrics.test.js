@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMetrics, evaluateTrial } from "../src/metrics.js";
+import { CIRCLES } from "../src/path-content.js";
+
+const trialTargets = (ring) => CIRCLES[0].find((r) => r.ring === ring).trial.targets;
 
 const landed = (counter = false) => ({ type: "landed", counter });
 const blocked = () => ({ type: "blocked" });
@@ -63,17 +66,11 @@ test("guard with undefined summary changes nothing", () => {
 });
 
 test("every target must pass", () => {
-  const targets = [
-    { metric: "counters", op: ">=", value: 6, label: "Counters" },
-    { metric: "accuracy", op: ">=", value: 55, label: "Accuracy" },
-    { metric: "taken", op: "<=", value: 5, label: "Taken" },
-  ];
-  const totals = { counters: 7, accuracy: 54, taken: 7, guardDrops: null };
-  const r = evaluateTrial(targets, totals);
+  const r = evaluateTrial(trialTargets("fire"), { counters: 7, accuracy: 54, taken: 7, guardDrops: null });
   assert.equal(r.passed, false);
-  assert.deepEqual(r.lines.map((l) => l.ok), [true, false, false]);
+  assert.deepEqual(r.lines.map((l) => l.ok), [true, true, false]);
   assert.deepEqual(r.lines.map((l) => l.actual), [7, 54, 7]);
-  assert.deepEqual(r.lines.map((l) => l.label), ["Counters", "Accuracy", "Taken"]);
+  assert.deepEqual(r.lines.map((l) => l.label), ["Counters", "Accuracy", "Hits taken"]);
   assert.ok(r.lines.every((l) => l.skipped === false));
 });
 
@@ -88,16 +85,19 @@ test("exactly on the bar passes", () => {
 });
 
 test("guard drops without calibration are skipped", () => {
-  const targets = [
-    { metric: "landed", op: ">=", value: 12, label: "Punches landed" },
-    { metric: "accuracy", op: ">=", value: 50, label: "Accuracy" },
-    { metric: "guardDrops", op: "<=", value: 3, label: "Guard drops" },
-  ];
-  const r = evaluateTrial(targets, { landed: 12, accuracy: 50, guardDrops: null });
+  const r = evaluateTrial(trialTargets("earth"), { landed: 12, accuracy: 50, guardDrops: null });
   assert.equal(r.passed, true);
   const guardLine = r.lines[2];
   assert.equal(guardLine.skipped, true);
   assert.equal(guardLine.ok, true);
   assert.equal(guardLine.metric, "guardDrops");
   assert.equal(guardLine.label, "Guard drops");
+});
+
+test("a target naming a metric missing from totals fails", () => {
+  const targets = [{ metric: "nonsense", op: ">=", value: 1, label: "Nonsense" }];
+  const r = evaluateTrial(targets, { landed: 5, guardDrops: null });
+  assert.equal(r.passed, false);
+  assert.equal(r.lines[0].ok, false);
+  assert.equal(r.lines[0].skipped, false);
 });
