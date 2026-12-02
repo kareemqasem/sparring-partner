@@ -328,6 +328,9 @@ select {
 
 select:disabled { opacity: 0.4; }
 
+.voice-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.voice-row select { margin-left: 0; flex: 1 1 220px; min-width: 0; max-width: 100%; }
+
 input[type="checkbox"] { accent-color: var(--red); }
 
 #readout {

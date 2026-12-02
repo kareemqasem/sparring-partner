@@ -5,19 +5,20 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=25";
-import { createMoveDetector } from "./moves.js?v=25";
-import { createOpponent, LEVELS } from "./opponent.js?v=25";
-import { drawOpponent } from "./ring.js?v=25";
-import { createSession, pickHighlights } from "./session.js?v=25";
-import { createReplay, highlightPlan } from "./replay3d.js?v=25";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=25";
-import { guidedPlan } from "./drill-plan.js?v=25";
-import { loadProfile, saveProfile } from "./profile.js?v=25";
-import { createGuardWatcher } from "./guard.js?v=25";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=25";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=25";
-import { createRonin } from "./ronin.js?v=25";
+import { createTracker } from "./pose.js?v=26";
+import { createMoveDetector } from "./moves.js?v=26";
+import { createOpponent, LEVELS } from "./opponent.js?v=26";
+import { drawOpponent } from "./ring.js?v=26";
+import { createSession, pickHighlights } from "./session.js?v=26";
+import { createReplay, highlightPlan } from "./replay3d.js?v=26";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=26";
+import { guidedPlan } from "./drill-plan.js?v=26";
+import { loadProfile, saveProfile } from "./profile.js?v=26";
+import { createGuardWatcher } from "./guard.js?v=26";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=26";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=26";
+import { createRonin } from "./ronin.js?v=26";
+import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=26";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -83,6 +84,11 @@ function say(text, { calm = false } = {}) {
   const synth = window.speechSynthesis;
   const words = new SpeechSynthesisUtterance(text);
   words.rate = calm ? 1 : 1.4;
+  const voice = currentVoice();
+  if (voice) {
+    words.voice = voice;
+    words.lang = voice.lang;
+  }
   if (synth.speaking || synth.pending) {
     // Some browsers drop a call-out made straight after a cancel.
     synth.cancel();
@@ -390,6 +396,41 @@ const storage = (() => {
   }
 })();
 let profile = loadProfile(storage);
+
+// The voice the app speaks with: the one picked on the setup screen, or a male
+// voice found automatically. The browser lists its voices a moment after the
+// page loads, so the picker fills in when they arrive.
+const voicePickEl = document.getElementById("voice-pick");
+const voiceTestBtn = document.getElementById("voice-test");
+let voiceName = loadVoiceName(storage);
+const listVoices = () => ("speechSynthesis" in window ? window.speechSynthesis.getVoices() : []);
+function currentVoice() {
+  return pickVoice(listVoices(), voiceName);
+}
+function fillVoicePicker() {
+  const voices = listVoices();
+  const auto = pickVoice(voices, null);
+  voicePickEl.replaceChildren();
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = auto ? "Automatic: " + auto.name : "Automatic (browser default)";
+  voicePickEl.append(first);
+  for (const voice of voices) {
+    const option = document.createElement("option");
+    option.value = voice.name;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    voicePickEl.append(option);
+  }
+  voicePickEl.value = voices.some((voice) => voice.name === voiceName) ? voiceName : "";
+}
+voicePickEl.addEventListener("change", () => {
+  voiceName = voicePickEl.value || null;
+  saveVoiceName(storage, voiceName);
+  say("Hands up.", { calm: true });
+});
+voiceTestBtn.addEventListener("click", () => say("Hands up. Welcome to the Code of War.", { calm: true }));
+if ("speechSynthesis" in window) window.speechSynthesis.addEventListener("voiceschanged", fillVoicePicker);
+fillVoicePicker();
 let rebuildDetector = () => {};
 let workingOut = false;
 let resultsMode = "round"; // "round" or "calibration": what #again does
