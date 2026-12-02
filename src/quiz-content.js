@@ -1,97 +1,107 @@
 // Fight moments for the weekly quote test. Each entry points at a quote in
-// QUOTES by index (never retyped) and gives a boxing moment it fits, plus a
-// "why" line saying what to do. Original writing; kept in quote-index order.
-// The `quote` numbers below are indexes into QUOTES.
-import { QUOTES } from "./path-content.js?v=27";
+// QUOTES (src/path-content.js) by index, never retyped, and gives a boxing
+// moment it fits plus a "why" line saying what to do. Original writing; kept
+// in quote-index order.
 
 const m = (quote, moment, why) => ({ quote, moment, why });
 
 export const MOMENTS = [
-  // 0 "All warfare is based on deception."
+  // 0 "All warfare is..."
   m(0, "He has learned your rhythm: jab, jab, cross, every single time.",
     "Break the pattern he reads. Start the same way, then finish with something else, like a jab feint into a hook."),
 
-  // 1 "Opportunities multiply as they are seized."
-  m(1, "Each jab you land makes him lift his gloves a little higher.",
-    "Keep landing the jab. Every one that gets in pulls his guard up and opens the body for the next shot."),
+  // 1 "Opportunities multiply as..."
+  m(1, "You land one clean jab and now he flinches at everything you throw.",
+    "Keep taking what he gives. Each shot that lands makes him flinch more, and each flinch hands you another punch to land."),
 
-  // 2 "He will win who knows when to fight and when not to fight."
+  // 2 "He will win..."
   m(2, "He is shelled up tight on the ropes and you have thrown ten punches into his gloves.",
-    "This is not an exchange worth having. Step off, reset in the centre, and pick a better moment to attack."),
+    "Stop punching gloves. Change angle and go to the body, or step off if you're only punching yourself out."),
 
-  // 3 "If you know the enemy and know yourself..."
+  // 3 "If you know..."
   m(3, "The bell rings and you have no idea what he likes to do, or how your legs feel today.",
     "Use the first exchanges to learn his habits and check your own timing. Once you know both, the round holds no surprises."),
 
-  // 4 "Let your plans be dark and impenetrable as night..."
-  m(4, "He sees every big punch coming because you pull your hand back before you throw.",
-    "Give nothing away: no wind-up, no tell. Stay quiet behind your guard, then explode with the whole combination at once."),
+  // 4 "Let your plans..."
+  m(4, "For a minute you have only moved and watched, and he has no idea what you mean to do.",
+    "Keep him guessing, then strike all at once: a sudden burst of three or four punches at full speed, and away."),
 
-  // 5 "The good fighter is able to secure himself against defeat..."
-  m(5, "He is slick and you cannot land cleanly on him, whatever you try.",
-    "You can't force him to open up, but you can make sure he never lands: hands high, chin down, slip and block until he slips up."),
+  // 5 "The good fighter..."
+  m(5, "You can't find a way to hurt him today, and every wild try leaves you open to his counter.",
+    "Make yourself hard to beat first: guard up, chin down, no wild swings. Whether you win then depends on his mistakes."),
 
-  // 6 "Water shapes its course according to the nature of the ground..."
+  // 6 "Water shapes its..."
   m(6, "Last week's opponent was short and pressing. Today's is tall and keeps you on the end of his jab.",
     "Don't fight today like last week. Change your shape: get past his jab, close the distance and work the body."),
 
-  // 7 "Hence, when able to attack, we must seem unable..."
-  m(7, "You still feel fresh late in the round, but he thinks you are tired.",
-    "Let him believe it. Lower your pace and look heavy, then catch him with a sharp, fast combination he isn't braced for."),
+  // 7 "Hence, when able..."
+  m(7, "Your right hand is fine, but he thinks it's hurt because you have stopped throwing it.",
+    "Let him keep thinking it. When he stops respecting your right and leans in, fire it."),
 
-  // 8 "Rapidity is the essence of war..."
-  m(8, "Every round he comes out slowly, and for the first few seconds his hands are not up yet.",
-    "Be fast off your stool. Get to him before he is set, and go round his guard to the body while he is still waking up."),
+  // 8 "Rapidity is the..."
+  m(8, "He blocks everything, but only because your punches arrive a beat too slowly.",
+    "Win it with speed: shorter, snappier punches that land before his gloves get there."),
 
-  // 9 "The clever combatant imposes his will on the enemy..."
+  // 9 "The clever combatant..."
   m(9, "He keeps walking you backwards and the whole round is being fought at his pace.",
     "Take the centre back. Stand your ground, set the rhythm with your jab and make him fight your fight, not his."),
 
-  // 10 "Therefore the good fighter will be terrible in his onset..."
-  m(10, "You see the opening, hesitate for half a second, and it closes.",
-    "When you see it, go. Decide at once and commit fully. A half-thrown punch is worse than none."),
+  // 10 "Therefore the good..."
+  m(10, "He is hurt and stumbling, and you stand there wondering whether to go.",
+    "Decide on the spot and go at him hard. A hurt opponent needs a fierce attack now, not a pause."),
   m(10, "You step in to attack but throw a soft, unsure jab, and he simply walks through it.",
     "If you go in, go in hard. Your first punch should make him respect you, with the decision already made before you move."),
 
-  // 11 "Energy may be likened to the bending of a crossbow..."
+  // 11 "Energy may be..."
   m(11, "You are bouncing around, throwing loose punches all round, and none of them has any power.",
     "Store the power first: feet set, knees bent, weight loaded. Hold it, then release one sharp punch the instant he is in range."),
 
-  // 12 "Let your rapidity be that of the wind, your compactness that of the forest."
+  // 12 "Let your rapidity..."
   m(12, "Your combinations are fast, but your elbows fly wide and he counters through the gaps.",
     "Be fast and tight together: short, straight punches, elbows in, and your guard back home after every single one."),
 
-  // 13 "In raiding and plundering be like fire, in immovability like a mountain."
-  m(13, "Two problems: your attacks are timid, and when he leans on you, you get pushed off your spot.",
-    "Two modes: when you go, burn through with everything; when he comes, plant your feet, block and do not give an inch."),
+  // 13 "In raiding and..."
+  m(13, "Your attacks are half-hearted, and on defence you dance about instead of standing firm.",
+    "Switch between two modes: on attack, go all out; on defence, plant your feet, block and don't move an inch."),
 
-  // 14 "The skillful fighter puts himself into a position which makes defeat impossible..."
+  // 14 "The skillful fighter..."
   m(14, "Your guard is solid and he can't touch you, but when he misses you never punch back.",
     "Safety is only half the job. Stay guarded, and the instant he misses, land your counter before he recovers."),
 
-  // 15 "Ponder and deliberate before you make a move."
+  // 15 "Ponder and deliberate..."
   m(15, "Every time you step in, you walk straight onto the end of his jab.",
     "Stop and think before you step. Check his distance and where his hands are, then choose how you come in."),
-  m(15, "At the bell you charge straight across the ring swinging, without looking at him.",
-    "Take a moment first. Watch his stance and range for a few seconds, then decide on your opening move."),
+  m(15, "You are about to throw your big right hand from well out of range.",
+    "Think before you throw: is he in range, are your feet set, where are his hands? Then pick the punch."),
 
-  // 16 "Do not swallow bait offered by the enemy."
+  // 16 "Do not swallow..."
   m(16, "He drops his hands, sticks his chin out and waves you in.",
     "It is a trap: he wants you to lunge so he can counter. Stay patient, keep your distance and keep jabbing."),
 
-  // 17 "Attack him where he is unprepared, appear where you are not expected."
+  // 17 "Attack him where..."
   m(17, "He keeps dropping his right hand after every jab he throws.",
-    "His low right is the unguarded spot. Land your left hook there the moment his jab comes back."),
+    "His low right leaves a gap. Land your left hook there the moment his jab comes back."),
 
-  // 18 "He who is prudent and lies in wait for an enemy who is not..."
-  m(18, "When he gets frustrated he loses his head and throws wild, looping hooks.",
-    "Stay calm and ready. Let him swing, slip the hook, and counter while he is off balance from the miss."),
+  // 18 "He who is..."
+  m(18, "He gets frustrated and starts rushing in, wild and careless.",
+    "Stay patient and composed. Let him come to you, wait for him to overreach, and make him pay for being rash."),
 
-  // 19 "The onset of troops is like the rush of a torrent..."
+  // 19 "The onset of..."
   m(19, "Your attacks stop after one punch, and he recovers before you throw the next.",
     "Keep it flowing. Three, four, five punches in one wave, so he is swept backwards and never gets set."),
 
-  // 20 "Supreme excellence consists in breaking the enemy's resistance without fighting."
+  // 20 "Supreme excellence consists..."
   m(20, "He is stronger than you, but he gets discouraged when nothing he throws lands.",
     "Win without trading. Make him miss, take his jab away with your guard and footwork, and let him give up on his own."),
+];
+
+// Quote pairs still close in meaning: never offer both in one question.
+export const CLOSE_PAIRS = [
+  [0, 7],   // deception / seeming unable
+  [4, 7],   // quiet then strike / seeming inactive
+  [4, 10],  // sudden strike / terrible onset
+  [5, 14],  // secure against defeat, both
+  [8, 17],  // unguarded spots / where he is unprepared
+  [10, 11], // decision, both
+  [10, 14], // prompt decision / not missing the moment
 ];

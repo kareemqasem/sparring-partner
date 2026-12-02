@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QUOTES } from "../src/path-content.js";
-import { MOMENTS } from "../src/quiz-content.js";
+import { MOMENTS, CLOSE_PAIRS } from "../src/quiz-content.js";
 
 test("every quote has 1 or 2 fight moments", () => {
   for (let i = 0; i < QUOTES.length; i++) {
@@ -40,5 +40,18 @@ test("no moment or why copies a quote's text", () => {
 test("moments are listed in quote-index order", () => {
   for (let i = 1; i < MOMENTS.length; i++) {
     assert.ok(MOMENTS[i].quote >= MOMENTS[i - 1].quote, `out of order at ${i}`);
+  }
+});
+
+test("close pairs are distinct valid quote indexes, a < b, no duplicates", () => {
+  const seen = new Set();
+  for (const pair of CLOSE_PAIRS) {
+    assert.equal(pair.length, 2);
+    const [a, b] = pair;
+    for (const i of pair) assert.ok(Number.isInteger(i) && i >= 0 && i < QUOTES.length, `bad index ${i}`);
+    assert.ok(a < b, `pair ${a},${b} not ordered`);
+    const key = `${a},${b}`;
+    assert.ok(!seen.has(key), `duplicate pair ${key}`);
+    seen.add(key);
   }
 });
