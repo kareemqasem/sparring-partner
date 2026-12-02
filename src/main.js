@@ -1329,16 +1329,18 @@ function beginPath() {
 
 // The teaching minute: the quote, its source and the teaching, large over
 // the ring. Text comes from the lesson data.
+const TEACHING_SOURCE = "Sun Tzu, tr. Lionel Giles (1910)";
 function showTeachingCard(quote, teaching) {
   teachingCardEl.replaceChildren();
   const q = document.createElement("blockquote");
   q.textContent = "\u201c" + quote.text + "\u201d";
   const source = document.createElement("cite");
-  source.textContent = quote.source;
+  source.textContent = TEACHING_SOURCE;
   const body = document.createElement("p");
   body.textContent = teaching;
   teachingCardEl.append(q, source, body);
   teachingCardEl.hidden = false;
+  sessionQuoteEl.hidden = true; // the card shows it, large
 }
 
 function setBar(title, detail = "", quote = null) {
@@ -1543,9 +1545,8 @@ function showHome() {
 
 // Stopped by you ("abandoned") or by losing sight of you ("no-result"):
 // recorded, but it doesn't use up the day.
-// quiet: no spoken line (the page is hidden, so it would play on return).
 let stoppedNotice = ""; // shown again when the page comes back into view
-function stopSession(session, outcome, { quiet = false } = {}) {
+function stopSession(session, outcome) {
   if (pathSession !== session) return;
   pathSession = null;
   teachingCardEl.hidden = true;
@@ -1628,7 +1629,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     if (!session) return;
     if (session.kind === "trial") {
-      stopSession(session, "no-result", { quiet: true });
+      stopSession(session, "no-result");
     } else if (!session.hiddenPause) {
       session.hiddenPause = true;
       pausePath(session, now);
@@ -1666,7 +1667,7 @@ function run(tracker) {
     onMove(move) {
       const now = performance.now();
       const guided = recording && recording.guided;
-      // During a guided recording the voice belongs to the call-outs.
+      // A guided recording shows its own cues, so skip the move display.
       if (!guided) {
         if (!sparring) flash(move);
         showMove(move);
