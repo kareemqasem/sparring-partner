@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PATH_KEY, newProgress, loadProgress, saveProgress, localDate, today, recordResult, trainingDays,
+  PATH_KEY, newProgress, loadProgress, saveProgress, localDate, today, recordResult, trainingDays, unlockedOpponents,
 } from "../src/path.js";
+
+import { contentFor } from "../src/path-content.js";
 
 function fakeStorage() {
   const data = {};
@@ -128,4 +130,21 @@ test("an entry that does not match the current step is only recorded", () => {
     assert.equal(p2.step, "lesson");
     assert.equal(p2.trialFails, 0);
   }
+});
+
+test("nothing beaten unlocks nothing", () => {
+  assert.deepEqual(unlockedOpponents(newProgress()), []);
+});
+
+test("opponents unlock in the order they were beaten", () => {
+  let p = newProgress();
+  p = recordResult(p, e("2026-12-01", "trial", "passed", 1, "earth"));
+  p = recordResult(p, e("2026-12-02", "trial", "passed", 1, "water"));
+  p = recordResult(p, e("2026-12-03", "trial", "failed", 1, "fire"));
+  assert.deepEqual(unlockedOpponents(p), ["sentinel", "tide"]);
+  p = recordResult(p, e("2026-12-04", "trial", "passed", 1, "earth"));
+  assert.deepEqual(unlockedOpponents(p), ["sentinel", "tide"]);
+  p = recordResult(p, e("2026-12-05", "trial", "passed", 2, "earth"));
+  const id = contentFor(2, "earth").trial.opponent.id;
+  assert.deepEqual(unlockedOpponents(p), ["sentinel", "tide", id]);
 });

@@ -19,8 +19,8 @@ import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
 import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
 import { createRonin } from "./ronin.js?v=27";
 import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=27";
-import { loadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult } from "./path.js?v=27";
-import { contentFor } from "./path-content.js?v=27";
+import { loadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
+import { contentFor, CIRCLES, RINGS } from "./path-content.js?v=27";
 import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=27";
 import { createMetrics, evaluateTrial } from "./metrics.js?v=27";
 
@@ -51,6 +51,7 @@ const calloutsEl = document.getElementById("callouts");
 const toolsEl = document.getElementById("tools");
 const arenaCanvas = document.getElementById("arena");
 const sparringEl = document.getElementById("sparring");
+const rosterEl = document.getElementById("roster");
 const arenaThumbsEl = document.getElementById("arena-thumbs");
 const arenaRulesEl = document.getElementById("arena-rules");
 const difficultyEl = document.getElementById("difficulty");
@@ -492,6 +493,7 @@ resetPathBtn.addEventListener("click", () => {
   resetPathBtn.textContent = "Reset the Path";
   progress = newProgress();
   saveProgress(storage, progress);
+  refreshUnlocked();
   renderPath();
 });
 
@@ -708,7 +710,86 @@ const DIFFICULTY_NOTES = {
 };
 const MODE_NAMES = { spar: "Sparring", defense: "Defense" };
 
-let choices = loadChoices(storage);
+let unlocked = unlockedOpponents(progress);
+let choices = loadChoices(storage, unlocked);
+
+// Every Path opponent that can appear in the roster: Circle I's five (locked
+// until their ring is beaten), then later-circle ones once unlocked.
+const PATH_OPPONENTS = new Map();
+for (const circle of CIRCLES) {
+  for (const content of circle) {
+    if (!PATH_OPPONENTS.has(content.trial.opponent.id)) PATH_OPPONENTS.set(content.trial.opponent.id, content.trial.opponent);
+  }
+}
+const FIRST_CIRCLE_IDS = CIRCLES[0].map((c) => c.trial.opponent.id);
+
+// The first sentence of a description, so the cards stay short.
+function shortDescription(text) {
+  const m = /^.*?[.!?](?=\s|$)/.exec(text);
+  return m ? m[0] : text;
+}
+
+function opponentCard(tag, name, text) {
+  const card = document.createElement(tag);
+  const face = document.createElement("span");
+  face.className = "face";
+  const body = document.createElement("span");
+  const b = document.createElement("b");
+  b.textContent = name;
+  const note = document.createElement("span");
+  note.textContent = text;
+  body.append(b, note);
+  card.className = "opp";
+  card.append(face, body);
+  return card;
+}
+
+// The roster is rebuilt only when the unlocked list changes; choosing an
+// opponent just moves the highlight, so keyboard focus stays where it is.
+let rosterKey = null;
+function renderRoster() {
+  const key = unlocked.join(",");
+  if (key !== rosterKey) {
+    rosterKey = key;
+    rosterEl.replaceChildren();
+    const select = (id, card) => {
+      card.dataset.id = id;
+      card.type = "button";
+      card.addEventListener("click", () => {
+        choices.opponent = id;
+        remember();
+      });
+      rosterEl.append(card);
+    };
+    select("ronin", opponentCard("button", "The Ronin", "Hunts your habits"));
+    const shown = [...FIRST_CIRCLE_IDS, ...unlocked.filter((id) => !FIRST_CIRCLE_IDS.includes(id))];
+    for (const id of shown) {
+      const o = PATH_OPPONENTS.get(id);
+      if (unlocked.includes(id)) {
+        select(id, opponentCard("button", o.name, shortDescription(o.description)));
+      } else {
+        const ring = RINGS[FIRST_CIRCLE_IDS.indexOf(id)];
+        const card = opponentCard("div", o.name, "Beat " + ring[0].toUpperCase() + ring.slice(1) + " to unlock");
+        card.classList.add("locked");
+        card.setAttribute("aria-disabled", "true");
+        rosterEl.append(card);
+      }
+    }
+  }
+  for (const card of rosterEl.children) {
+    if (!card.dataset.id) continue;
+    const on = card.dataset.id === choices.opponent;
+    card.classList.toggle("on", on);
+    card.setAttribute("aria-pressed", String(on));
+  }
+}
+
+// After a trial is recorded (or progress is reset): what is unlocked now.
+function refreshUnlocked() {
+  unlocked = unlockedOpponents(progress);
+  if (choices.opponent !== "ronin" && !unlocked.includes(choices.opponent)) choices.opponent = "ronin";
+  showSetup();
+}
 
 function remember() {
   if (storage) saveChoices(storage, choices);
@@ -751,6 +832,7 @@ for (const a of ARENAS) {
 }
 
 function showSetup() {
+  renderRoster();
   const arena = arenaById(choices.arena);
   for (const b of arenaThumbsEl.children) {
     const on = b.dataset.id === arena.id;
@@ -797,14 +879,27 @@ window.addEventListener("resize", drawArenaBehind);
 // in the Night dojo.
 function sparringRoundOptions() {
   const arena = arenaById(choices.arena);
+  const pathOpponent = choices.opponent === "ronin" ? null : PATH_OPPONENTS.get(choices.opponent) ?? null;
+  const base = { ...fightOverrides(choices.difficulty, arena.id), wiseAfter: 1 };
+  // A Path opponent: the difficulty first, then its own character, then the arena's rules.
+  const overrides = pathOpponent
+    ? {
+        ...pathOpponent.overrides,
+        ...fightOverrides(choices.difficulty, arena.id, {
+          [choices.difficulty]: { ...LEVELS[choices.difficulty], ...pathOpponent.overrides },
+        }),
+        wiseAfter: 1,
+      }
+    : base;
   return {
     mode: choices.mode,
     level: choices.difficulty,
-    overrides: { ...fightOverrides(choices.difficulty, arena.id), wiseAfter: 1 },
+    overrides,
     lengthMs: choices.minutes * 60000,
     arena,
     silent: arena.silentWindup,
-    ronin: true,
+    ronin: !pathOpponent,
+    opponentName: pathOpponent ? pathOpponent.name : null,
   };
 }
 
@@ -836,7 +931,7 @@ function createHandsUpWatcher() {
 function startRound(options = sparringRoundOptions()) {
   const {
     mode, level, overrides = {}, lengthMs, arena,
-    silent = false, ronin: withRonin = false, label = null, onEnd = null,
+    silent = false, ronin: withRonin = false, label = null, opponentName = null, onEnd = null,
     scored = false, counted = false,
   } = options;
   unlockSound();
@@ -851,6 +946,7 @@ function startRound(options = sparringRoundOptions()) {
     overrides,
     silent,
     label,
+    opponentName,
     onEnd,
     scored,
     counted,
@@ -996,7 +1092,7 @@ function endRound(why) {
   againBtn.textContent = "Go again";
   resultsTitle.textContent = why === "stopped" ? "Round stopped" : "Round over";
   resultsDetail.textContent = finished.label ??
-    (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + finished.arena.name + " / " +
+    (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + (finished.opponentName ? finished.opponentName + " / " : "") + finished.arena.name + " / " +
     DIFFICULTY_NAMES[finished.level] + " / " + clockText(finished.lengthMs) + (why === "stopped" ? " / too many hits" : "");
   showRows(rows);
   showHabit(habits, !!watcher);
@@ -1401,6 +1497,7 @@ function recordSession(session, outcome) {
     metrics: session.metrics.totals(),
   });
   saveProgress(storage, progress);
+  refreshUnlocked();
 }
 
 // Back to the home panel and free sparring.

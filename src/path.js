@@ -2,7 +2,7 @@
 // in (localStorage in the page, a fake in tests) and every storage call is
 // guarded so a blocked or throwing storage never throws out of here.
 
-import { RINGS } from "./path-content.js?v=27";
+import { RINGS, contentFor } from "./path-content.js?v=27";
 
 export const PATH_KEY = "codeOfWar.path";
 
@@ -97,4 +97,21 @@ export function trainingDays(progress, circle) {
     if (h.circle === circle && COUNTED.includes(h.outcome)) days.add(h.date);
   }
   return days.size;
+}
+
+// The ids of the opponents whose trials you have passed, in the order you
+// first beat them.
+export function unlockedOpponents(progress) {
+  const ids = [];
+  for (const h of progress.history) {
+    if (h.kind !== "trial" || h.outcome !== "passed") continue;
+    let id;
+    try {
+      id = contentFor(h.circle, h.ring).trial.opponent.id;
+    } catch {
+      continue;
+    }
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
