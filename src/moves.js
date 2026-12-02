@@ -246,7 +246,9 @@ export function createMoveDetector({ stance = "orthodox", onMove = () => {}, tun
     s.peakReach = Math.max(s.peakReach, reach);
     s.peakElbowUp = Math.max(s.peakElbowUp, hand.elbowUp);
     s.peakWristUp = Math.max(s.peakWristUp, hand.wristUp);
-    s.otherElbowUp = Math.max(s.otherElbowUp, other.elbowUp);
+    // A hand coming back from a punch already counted must not make this
+    // hand's punch look like a head punch, so its elbow is ignored.
+    if (time >= other.cooldownUntil) s.otherElbowUp = Math.max(s.otherElbowUp, other.elbowUp);
     s.lowestFist = Math.min(s.lowestFist, hand.wristUp);
 
     // A straight punch is called the moment the arm snaps straight,

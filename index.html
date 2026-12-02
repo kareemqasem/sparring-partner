@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Code of War</title>
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
   <main>
@@ -30,6 +30,7 @@
       </div>
       <div id="flash"></div>
       <div id="score" hidden></div>
+      <div id="teaching-card" hidden></div>
 
       <div id="results" hidden>
         <h2 id="results-title">Round over</h2>
@@ -107,6 +108,7 @@
         <blockquote id="path-quote"></blockquote>
         <div id="path-opponent"></div>
         <p id="path-message"></p>
+        <div id="quiz" aria-live="polite" hidden></div>
         <button id="path-begin" type="button" hidden>Begin lesson</button>
         <button id="path-calibrate" type="button" class="quiet" hidden>Calibrate</button>
       </section>
@@ -144,7 +146,6 @@
         <button id="spar" type="button">Start sparring</button>
       </section>
       <button id="calibrate" type="button" class="quiet" hidden>Calibrate</button>
-      <label id="callouts" hidden><input id="voice" type="checkbox" checked> Call out my moves</label>
       <span id="readout"></span>
     </div>
 
@@ -162,9 +163,9 @@
 
     <p id="moves" aria-live="off"></p>
     <p id="debug"></p>
-    <p id="version">Version 27</p>
+    <p id="version">Version 28</p>
   </main>
 
-  <script type="module" src="src/main.js?v=27"></script>
+  <script type="module" src="src/main.js?v=28"></script>
 </body>
 </html>

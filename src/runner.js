@@ -1,6 +1,6 @@
 // Session timelines, the block player and the tracking guard.
 // Pure: time is always passed in as `now` (ms).
-import { SESSION_MINUTES } from "./path-content.js?v=27";
+import { SESSION_MINUTES } from "./path-content.js?v=28";
 
 const MIN = 60000;
 

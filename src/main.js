@@ -5,24 +5,25 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=27";
-import { createMoveDetector } from "./moves.js?v=27";
-import { createOpponent, LEVELS } from "./opponent.js?v=27";
-import { drawOpponent } from "./ring.js?v=27";
-import { createSession, pickHighlights } from "./session.js?v=27";
-import { createReplay, highlightPlan } from "./replay3d.js?v=27";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=27";
-import { guidedPlan } from "./drill-plan.js?v=27";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=27";
-import { createGuardWatcher } from "./guard.js?v=27";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
-import { createRonin } from "./ronin.js?v=27";
-import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=27";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
-import { contentFor, CIRCLES, RINGS } from "./path-content.js?v=27";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=27";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=27";
+import { createTracker } from "./pose.js?v=28";
+import { createMoveDetector } from "./moves.js?v=28";
+import { createOpponent, LEVELS } from "./opponent.js?v=28";
+import { drawOpponent } from "./ring.js?v=28";
+import { createSession, pickHighlights } from "./session.js?v=28";
+import { createReplay, highlightPlan } from "./replay3d.js?v=28";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=28";
+import { guidedPlan } from "./drill-plan.js?v=28";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=28";
+import { createGuardWatcher } from "./guard.js?v=28";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=28";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=28";
+import { createRonin } from "./ronin.js?v=28";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=28";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=28";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=28";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=28";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=28";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=28";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -46,8 +47,7 @@ const ringCanvas = document.getElementById("ring");
 const ringCtx = ringCanvas.getContext("2d");
 const sparBtn = document.getElementById("spar");
 const scoreEl = document.getElementById("score");
-const voiceBox = document.getElementById("voice");
-const calloutsEl = document.getElementById("callouts");
+const teachingCardEl = document.getElementById("teaching-card");
 const toolsEl = document.getElementById("tools");
 const arenaCanvas = document.getElementById("arena");
 const sparringEl = document.getElementById("sparring");
@@ -85,6 +85,7 @@ const pathQuoteEl = document.getElementById("path-quote");
 const pathOpponentEl = document.getElementById("path-opponent");
 const pathMessageEl = document.getElementById("path-message");
 const pathBeginBtn = document.getElementById("path-begin");
+const quizEl = document.getElementById("quiz");
 const pathMapEl = document.getElementById("path-map");
 const resetPathBtn = document.getElementById("reset-path");
 const pathEl = document.getElementById("path");
@@ -108,11 +109,12 @@ const STALL_MS = 1000;
 const MIN_VISIBILITY = 0.5;
 const STANCE = "orthodox";
 
-// Says something out loud, in the browser's own voice. A new line cuts off
-// the previous one so the voice keeps up with fast combinations. `calm` is
-// for full sentences, spoken at normal speed.
+// Says something out loud, in the browser's own voice, but only the few
+// lines voice.js allows ("Hands up", "Step back into view"); everything
+// else is on screen. A new line cuts off the previous one. `calm` is for
+// full sentences, spoken at normal speed.
 function say(text, { calm = false } = {}) {
-  if (!("speechSynthesis" in window)) return;
+  if (!maySpeak(text) || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const words = new SpeechSynthesisUtterance(text);
   words.rate = calm ? 1 : 1.4;
@@ -128,14 +130,6 @@ function say(text, { calm = false } = {}) {
   } else {
     synth.speak(words);
   }
-}
-
-// The welcome, spoken once, on the first button press (browsers do not
-// allow any sound before that).
-function greet() {
-  const hour = new Date().getHours();
-  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
-  say("Good " + part + ", Consigliere. Welcome to the Code of War.", { calm: true });
 }
 
 // Shows the move in large letters over the video for a moment.
@@ -336,7 +330,6 @@ function record(frame, now) {
     setStatus("Good. Hold still...");
     if (now - recording.inPositionSince < IN_POSITION_MS) return;
     recording.start = now + RECORD_COUNTDOWN_MS;
-    say("Ready");
     flash("ready");
     return;
   }
@@ -349,7 +342,6 @@ function record(frame, now) {
   if (!recording.announced) {
     recording.announced = true;
     if (!recording.guided) {
-      say("Go");
       flash("go");
     }
   }
@@ -358,7 +350,6 @@ function record(frame, now) {
     const event = recording.events[recording.nextEvent];
     if (event && elapsed >= event.t) {
       recording.nextEvent += 1;
-      if (event.say) say(event.say);
       if (event.beep) beep();
       flash(event.show);
     }
@@ -395,7 +386,6 @@ function record(frame, now) {
   const name = recording.file;
   const onDone = recording.onDone;
   recording = null;
-  say("Done");
   flash("done");
 
   if (onDone) {
@@ -432,6 +422,11 @@ let profile = loadProfile(storage);
 // The Path: saved progress, and the home panel that shows today's session.
 let progress = loadProgress(storage);
 let cameraOn = false;
+// The weekly quote test. The pass is also kept here so blocked storage still
+// lets the boxer through for the life of the page; `quiz` is the test in
+// progress, kept across re-renders of the Path panel.
+let passedWeek = loadPassedWeek(storage);
+let quiz = null;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const roman = (n) => ROMAN[n] || String(n);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -477,8 +472,101 @@ function renderPath() {
   pathMessageEl.textContent = message;
   // No profile yet: the Path's own Calibrate button sits by the message.
   pathCalibrateBtn.hidden = !(cameraOn && !profile);
-  pathBeginBtn.hidden = !canBegin;
+  const testing = day.kind !== "done" && syncQuiz(localDate(new Date()));
+  pathBeginBtn.hidden = !canBegin || testing;
   pathBeginBtn.textContent = lesson ? "Begin lesson" : "Begin trial";
+  quizEl.hidden = !testing;
+  if (testing) drawQuiz();
+}
+
+// Is the weekly test owed right now? Starts one (or keeps the one in progress)
+// and returns true; false when it is passed or can't be built, so Begin works.
+function syncQuiz(date) {
+  const stored = loadPassedWeek(storage);
+  if (stored && stored > (passedWeek || "")) passedWeek = stored;
+  const week = weekStart(date);
+  if (!isDue(passedWeek, date)) {
+    quiz = null;
+    return false;
+  }
+  if (quiz && quiz.week === week) return true;
+  const questions = buildTest(metQuotes(progress));
+  quiz = questions ? { week, round: questions, at: 0, missed: [], total: questions.length, retake: false, picked: null } : null;
+  return !!quiz;
+}
+
+function drawQuiz() {
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const q = quiz.round[quiz.at];
+  const head = (quiz.retake ? "RETAKE" : "WEEKLY TEST") + " \u00b7 " + (quiz.at + 1) + " of " + quiz.total;
+  const parts = [el("p", head, "quiz-head"), el("p", q.moment, "quiz-moment")];
+  if (quiz.picked === null) {
+    parts.push(el("p", "Which teaching fits?", "quiz-ask"));
+    q.choices.forEach((index) => {
+      const choice = el("button", "\u201c" + QUOTES[index] + "\u201d", "quiz-choice");
+      choice.type = "button";
+      choice.addEventListener("click", () => answerQuiz(index));
+      parts.push(choice);
+    });
+  } else {
+    const right = quiz.picked === q.quote;
+    parts.push(
+      el("p", right ? "\u2714 Right" : "\u2718 Not this one", "quiz-result " + (right ? "right" : "wrong")),
+      el("p", "\u201c" + QUOTES[q.quote] + "\u201d", "quiz-answer"),
+      el("p", "Why: " + q.why, "quiz-why")
+    );
+    const next = el("button", "Next \u2192", "quiz-next");
+    next.type = "button";
+    next.addEventListener("click", nextQuiz);
+    parts.push(next);
+  }
+  quizEl.replaceChildren(...parts);
+  if (quiz.picked === null) quizEl.querySelector(".quiz-choice")?.focus();
+}
+
+function answerQuiz(index) {
+  if (!quiz || quiz.picked !== null) return;
+  if (weekStart(localDate(new Date())) !== quiz.week) {
+    renderPath();
+    return;
+  }
+  quiz.picked = index;
+  if (index !== quiz.round[quiz.at].quote) quiz.missed.push(quiz.round[quiz.at]);
+  drawQuiz();
+  const next = quizEl.querySelector(".quiz-next");
+  if (next) next.focus();
+}
+
+function nextQuiz() {
+  if (!quiz || quiz.picked === null) return;
+  if (weekStart(localDate(new Date())) !== quiz.week) {
+    renderPath();
+    return;
+  }
+  quiz.picked = null;
+  quiz.at++;
+  if (quiz.at >= quiz.round.length) {
+    if (quiz.missed.length) {
+      // Only the missed ones come back, with the choices in a new order.
+      quiz.round = quiz.missed.map((m) => reshuffle(m));
+      quiz.missed = [];
+      quiz.at = 0;
+      quiz.total = quiz.round.length;
+      quiz.retake = true;
+    } else {
+      passedWeek = quiz.week;
+      savePassedWeek(storage, quiz.week);
+      quiz = null;
+      renderPath();
+      return;
+    }
+  }
+  drawQuiz();
 }
 renderPath();
 
@@ -533,7 +621,7 @@ voicePickEl.addEventListener("change", () => {
   saveVoiceName(storage, voiceName);
   say("Hands up.", { calm: true });
 });
-voiceTestBtn.addEventListener("click", () => say("Hands up. Welcome to the Code of War.", { calm: true }));
+voiceTestBtn.addEventListener("click", () => say("Hands up.", { calm: true }));
 if ("speechSynthesis" in window) window.speechSynthesis.addEventListener("voiceschanged", fillVoicePicker);
 fillVoicePicker();
 let rebuildDetector = () => {};
@@ -984,8 +1072,6 @@ function startRound(options = sparringRoundOptions()) {
   sparBtn.textContent = "Stop round";
   pathBeginBtn.disabled = true; // Begin would end this round
   toolsEl.hidden = true;
-  // During a round the sounds do the talking, unless you ask for call-outs.
-  voiceBox.checked = false;
   opponent.setLevel(round.level, round.overrides);
   opponent.start(now, { mode: round.mode, durationMs: lengthMs });
   bell(1);
@@ -1285,6 +1371,11 @@ function beginPath() {
     renderPath();
     return;
   }
+  // The weekly test comes first: Begin can't start a session while it is owed.
+  if (syncQuiz(date)) {
+    renderPath();
+    return;
+  }
   const content = contentFor(day.circle, day.ring);
   const kind = day.kind;
   if (kind === "trial") {
@@ -1341,7 +1432,24 @@ function beginPath() {
   refreshBar(true);
 }
 
+// The teaching minute: the quote, its source and the teaching, large over
+// the ring. Text comes from the lesson data.
+const TEACHING_SOURCE = "Sun Tzu, tr. Lionel Giles (1910)";
+function showTeachingCard(quote, teaching) {
+  teachingCardEl.replaceChildren();
+  const q = document.createElement("blockquote");
+  q.textContent = "\u201c" + quote.text + "\u201d";
+  const source = document.createElement("cite");
+  source.textContent = TEACHING_SOURCE;
+  const body = document.createElement("p");
+  body.textContent = teaching;
+  teachingCardEl.append(q, source, body);
+  teachingCardEl.hidden = false;
+  sessionQuoteEl.hidden = true; // the card shows it, large
+}
+
 function setBar(title, detail = "", quote = null) {
+  teachingCardEl.hidden = true;
   if (pathSession) pathSession.detail = detail;
   sessionBlockEl.textContent = title;
   sessionDetailEl.textContent = detail;
@@ -1368,13 +1476,12 @@ function enterBlock(session, block) {
   if (block.kind === "warmup") {
     setBar(block.title);
     flash("shadowbox");
-    say("Warm up. Shadowbox, hands up.", { calm: true });
     lastHandsUp = -Infinity;
     guardWatcher = createHandsUpWatcher();
   } else if (block.kind === "teaching") {
     const { quote, teaching } = session.content.lesson;
-    setBar(block.title, teaching, quote);
-    say(quote.text + " " + teaching, { calm: true });
+    setBar(block.title, "", quote);
+    showTeachingCard(quote, teaching);
   } else if (block.kind === "rest") {
     const next = at ? session.blocks[at.index + 1] : null;
     setBar(block.title, next ? "Next: " + next.title : "");
@@ -1543,11 +1650,11 @@ function showHome() {
 
 // Stopped by you ("abandoned") or by losing sight of you ("no-result"):
 // recorded, but it doesn't use up the day.
-// quiet: no spoken line (the page is hidden, so it would play on return).
 let stoppedNotice = ""; // shown again when the page comes back into view
-function stopSession(session, outcome, { quiet = false } = {}) {
+function stopSession(session, outcome) {
   if (pathSession !== session) return;
   pathSession = null;
+  teachingCardEl.hidden = true;
   session.runner.stop();
   if (round) endRound("quit"); // its onEnd sees the session is over
   opponent.stop();
@@ -1557,7 +1664,6 @@ function stopSession(session, outcome, { quiet = false } = {}) {
   showHome();
   stoppedNotice = "Session stopped. It doesn't count; you can start again today." + (saved ? "" : " " + SAVE_FAILED);
   pathMessageEl.textContent = stoppedNotice;
-  if (outcome === "no-result" && !quiet) say("Lost sight of you. Session stopped.", { calm: true });
 }
 
 // The timeline reached its end: show the result and record it.
@@ -1565,6 +1671,7 @@ function finishSession(session) {
   if (pathSession !== session) return;
   if (round) endRound("time"); // the round's clock may be a frame behind
   pathSession = null;
+  teachingCardEl.hidden = true;
   session.runner.stop();
   opponent.stop();
   guardWatcher = null;
@@ -1575,7 +1682,6 @@ function finishSession(session) {
   let detail = ["Next training day: " + ring + " trial"];
   if (session.kind === "lesson") {
     resultsTitle.textContent = "Lesson complete";
-    say("Lesson complete.", { calm: true });
   } else {
     const result = evaluateTrial(session.content.trial.targets, session.metrics.totals());
     outcome = result.passed ? "passed" : "failed";
@@ -1585,7 +1691,6 @@ function finishSession(session) {
       line.skipped ? "not measured" : line.actual + percent(line.metric) + " / " + line.value + percent(line.metric),
     ]);
     resultsTitle.textContent = "The trial of " + ring;
-    say(result.passed ? "Passed." : "Not yet.", { calm: true });
   }
   const saved = recordSession(session, outcome);
   const quoteLine = (quote) => "\u201c" + quote.text + "\u201d \u2014 " + quote.source;
@@ -1629,7 +1734,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     if (!session) return;
     if (session.kind === "trial") {
-      stopSession(session, "no-result", { quiet: true });
+      stopSession(session, "no-result");
     } else if (!session.hiddenPause) {
       session.hiddenPause = true;
       pausePath(session, now);
@@ -1667,9 +1772,8 @@ function run(tracker) {
     onMove(move) {
       const now = performance.now();
       const guided = recording && recording.guided;
-      // During a guided recording the voice belongs to the call-outs.
+      // A guided recording shows its own cues, so skip the move display.
       if (!guided) {
-        if (voiceBox.checked) say(move);
         if (!sparring) flash(move);
         showMove(move);
       }
@@ -1738,7 +1842,6 @@ function run(tracker) {
 startBtn.addEventListener("click", async () => {
   startBtn.disabled = true;
   unlockSound();
-  greet();
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus("This browser can't open the camera. The page must be opened over https.", true);
@@ -1764,7 +1867,6 @@ startBtn.addEventListener("click", async () => {
     sparringEl.hidden = false;
     cameraOn = true;
     renderPath();
-    calloutsEl.hidden = false;
     toolsEl.hidden = false;
     flash("ready");
     run(tracker);
