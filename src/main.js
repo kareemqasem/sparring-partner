@@ -19,7 +19,7 @@ import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
 import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
 import { createRonin } from "./ronin.js?v=27";
 import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=27";
-import { loadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
 import { contentFor, CIRCLES, RINGS } from "./path-content.js?v=27";
 import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=27";
 import { createMetrics, evaluateTrial } from "./metrics.js?v=27";
@@ -1277,7 +1277,7 @@ function beginPath() {
   if (pathSession || round || recording || workingOut || !cameraOn || !profile) return;
   stoppedNotice = "";
   // Another tab may have recorded a session since this one last looked.
-  progress = loadProgress(storage);
+  progress = reloadProgress(storage, progress);
   // The panel may be from yesterday if the page stayed open past midnight.
   const date = localDate(new Date());
   const day = today(progress, date);
@@ -1514,7 +1514,7 @@ function resumePath(session, now) {
 const SAVE_FAILED = "Couldn't save your progress on this device. It will last until you close the page.";
 function recordSession(session, outcome) {
   // Read it again first, so a second open tab's sessions aren't overwritten.
-  progress = loadProgress(storage);
+  progress = reloadProgress(storage, progress);
   progress = recordResult(progress, {
     date: session.date,
     circle: session.circle,

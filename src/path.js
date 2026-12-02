@@ -41,6 +41,20 @@ export function loadProgress(storage) {
   }
 }
 
+// Progress saved by another tab, if storage has a valid one; otherwise the
+// progress this page already holds. When site storage is blocked nothing is
+// ever saved, so re-reading must not throw away what this page has recorded.
+export function reloadProgress(storage, current) {
+  try {
+    const raw = storage.getItem(PATH_KEY);
+    if (raw == null) return current;
+    const p = JSON.parse(raw);
+    return valid(p) ? p : current;
+  } catch {
+    return current;
+  }
+}
+
 export function saveProgress(storage, progress) {
   try {
     storage.setItem(PATH_KEY, JSON.stringify(progress));

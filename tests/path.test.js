@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PATH_KEY, newProgress, loadProgress, saveProgress, localDate, today, recordResult, trainingDays, unlockedOpponents,
+  PATH_KEY, newProgress, loadProgress, reloadProgress, saveProgress, localDate, today, recordResult, trainingDays, unlockedOpponents,
 } from "../src/path.js";
 
 import { contentFor } from "../src/path-content.js";
@@ -147,4 +147,21 @@ test("opponents unlock in the order they were beaten", () => {
   p = recordResult(p, e("2026-12-05", "trial", "passed", 2, "earth"));
   const id = contentFor(2, "earth").trial.opponent.id;
   assert.deepEqual(unlockedOpponents(p), ["sentinel", "tide", id]);
+});
+
+test("reloading keeps the progress in memory when storage can't give a newer one", () => {
+  const done = recordResult(newProgress(), e("2026-12-01", "lesson", "completed"));
+  const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+  // Blocked storage, no storage, nothing saved yet, or a corrupt value: keep what this page has.
+  assert.equal(reloadProgress(blocked, done), done);
+  assert.equal(reloadProgress(null, done), done);
+  assert.equal(reloadProgress(fakeStorage(), done), done);
+  const corrupt = fakeStorage();
+  corrupt.setItem(PATH_KEY, "{not json");
+  assert.equal(reloadProgress(corrupt, done), done);
+  // Another tab saved newer progress: take it.
+  const s = fakeStorage();
+  const newer = recordResult(done, e("2026-12-02", "trial", "passed"));
+  saveProgress(s, newer);
+  assert.deepEqual(reloadProgress(s, done), newer);
 });
