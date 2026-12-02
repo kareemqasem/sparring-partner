@@ -39,8 +39,8 @@ export const MOMENTS = [
     "Let him keep thinking it. When he stops respecting your right and leans in, fire it."),
 
   // 8 "Rapidity is the..."
-  m(8, "He blocks everything, but only because your punches arrive a beat too slowly.",
-    "Win it with speed: shorter, snappier punches that land before his gloves get there."),
+  m(8, "After every combination he throws, he squares up and needs a moment to reset his feet.",
+    "Be quick: punch in that moment, while he is still resetting and not ready, before he gets set again."),
 
   // 9 "The clever combatant..."
   m(9, "He keeps walking you backwards and the whole round is being fought at his pace.",
@@ -97,11 +97,15 @@ export const MOMENTS = [
 
 // Quote pairs still close in meaning: never offer both in one question.
 export const CLOSE_PAIRS = [
+  [0, 4],   // deception / dark plans
   [0, 7],   // deception / seeming unable
+  [2, 5],   // when not to fight / securing against defeat
   [4, 7],   // quiet then strike / seeming inactive
   [4, 10],  // sudden strike / terrible onset
   [5, 14],  // secure against defeat, both
-  [8, 17],  // unguarded spots / where he is unprepared
+  [8, 12],  // rapidity, both
+  [8, 17],  // unreadiness / where he is unprepared
   [10, 11], // decision, both
   [10, 14], // prompt decision / not missing the moment
+  [10, 19], // terrible onset / torrent onset
 ];
