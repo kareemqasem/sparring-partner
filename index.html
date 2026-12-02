@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Code of War</title>
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <main>
@@ -84,6 +84,13 @@
           <h2>Mode</h2>
           <div class="chips" id="mode"></div>
         </div>
+        <div class="group">
+          <h2>Voice</h2>
+          <div class="voice-row">
+            <select id="voice-pick" aria-label="Voice"></select>
+            <button id="voice-test" type="button" class="quiet">Hear it</button>
+          </div>
+        </div>
         <button id="spar" type="button">Start sparring</button>
       </section>
       <button id="calibrate" type="button" class="quiet" hidden>Calibrate</button>
@@ -104,9 +111,9 @@
 
     <p id="moves" aria-live="off"></p>
     <p id="debug"></p>
-    <p id="version">Version 25</p>
+    <p id="version">Version 26</p>
   </main>
 
-  <script type="module" src="src/main.js?v=25"></script>
+  <script type="module" src="src/main.js?v=26"></script>
 </body>
 </html>

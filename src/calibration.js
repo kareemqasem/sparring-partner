@@ -2,7 +2,7 @@
 // saved frames through the move detector and count how many cued reps it
 // recognised.
 
-import { createMoveDetector, TUNING } from "./moves.js?v=25";
+import { createMoveDetector, TUNING } from "./moves.js?v=26";
 
 export const CALIBRATION_DRILL = {
   countdown: true, // "3, 2, 1" before every rep (see drill-plan.js)
