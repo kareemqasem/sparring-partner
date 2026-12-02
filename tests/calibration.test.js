@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard, scoreRecording, unpackFrame } from "../src/calibration.js";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, FIT_KEYS, measureGuard, scoreRecording, unpackFrame } from "../src/calibration.js";
 import { TUNING } from "../src/moves.js";
 import { GUARD, makeRecording } from "./helpers/boxer.js";
 
@@ -134,4 +134,21 @@ test("too little to go on", () => {
   assert.equal(measureGuard({ cues: recording.cues, frames: recording.frames.slice(0, 15) }), null);
   const blind = recording.frames.map((f) => ({ t: f.t }));
   assert.equal(measureGuard({ cues: recording.cues, frames: blind }), null);
+});
+
+// A boxer whose cross keeps the elbow just below the shoulder (measured from a
+// real recording). Today's default wants the elbow above the shoulder, a
+// setting near zero; calibration must be able to step it below zero.
+test("calibration learns a cross thrown with the elbow below the shoulder", () => {
+  const LOW_CROSS = { rightElbow: [-0.18, -0.45, -0.3], rightWrist: [-0.18, -0.74, -0.55] };
+  const recording = makeRecording([{ move: "cross", reps: 6 }], { poses: { cross: [LOW_CROSS, 120, 200, 0] } });
+  const { before, after, tuning } = fitTuning(recording);
+  assert.ok(before.perMove.cross.hit < 5, `default should miss these crosses, got ${before.perMove.cross.hit}`);
+  assert.equal(after.perMove.cross.hit, 6);
+  assert.equal(after.wrongCalls, 0);
+  assert.ok(tuning.rearElbowUp < 0, `rearElbowUp should move below zero, got ${tuning.rearElbowUp}`);
+});
+
+test("calibration can tune where a rear hook ends and a cross begins", () => {
+  assert.ok(FIT_KEYS.includes("rearFistAboveElbow"));
 });

@@ -186,7 +186,10 @@ export function createMoveDetector({ stance = "orthodox", onMove = () => {}, tun
     }
 
     if (s.peakSpeed < T.rearMinSpeed || s.peakElbowUp < T.rearElbowUp) return null;
-    const fistAboveElbow = s.peakWristUp - s.peakElbowUp;
+    // Judged at the arm's furthest reach. The fist's and elbow's highest
+    // points can come at different moments: a hook that loops up high on the
+    // way out would look like a cross if the two peaks were compared.
+    const fistAboveElbow = s.fistAtReach;
     return fistAboveElbow >= T.rearFistAboveElbow ? straightName(side) : side + " hook";
   }
 
@@ -228,6 +231,7 @@ export function createMoveDetector({ stance = "orthodox", onMove = () => {}, tun
         startReach: oldest.reach,
         peakSpeed: 0,
         peakReach: 0,
+        fistAtReach: -Infinity, // fist above elbow when the arm was furthest out
         peakElbowUp: -Infinity,
         peakWristUp: -Infinity,
         lowestFist: Infinity,
@@ -238,6 +242,7 @@ export function createMoveDetector({ stance = "orthodox", onMove = () => {}, tun
 
     const s = hand.strike;
     s.peakSpeed = Math.max(s.peakSpeed, speed);
+    if (reach > s.peakReach) s.fistAtReach = hand.wristUp - hand.elbowUp;
     s.peakReach = Math.max(s.peakReach, reach);
     s.peakElbowUp = Math.max(s.peakElbowUp, hand.elbowUp);
     s.peakWristUp = Math.max(s.peakWristUp, hand.wristUp);

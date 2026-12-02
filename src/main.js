@@ -5,16 +5,16 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=23";
-import { createMoveDetector } from "./moves.js?v=23";
-import { createOpponent } from "./opponent.js?v=23";
-import { drawOpponent } from "./ring.js?v=23";
-import { createSession, pickHighlights } from "./session.js?v=23";
-import { createReplay, highlightPlan } from "./replay3d.js?v=23";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=23";
-import { guidedPlan } from "./drill-plan.js?v=23";
-import { loadProfile, saveProfile } from "./profile.js?v=23";
-import { createGuardWatcher } from "./guard.js?v=23";
+import { createTracker } from "./pose.js?v=24";
+import { createMoveDetector } from "./moves.js?v=24";
+import { createOpponent } from "./opponent.js?v=24";
+import { drawOpponent } from "./ring.js?v=24";
+import { createSession, pickHighlights } from "./session.js?v=24";
+import { createReplay, highlightPlan } from "./replay3d.js?v=24";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=24";
+import { guidedPlan } from "./drill-plan.js?v=24";
+import { loadProfile, saveProfile } from "./profile.js?v=24";
+import { createGuardWatcher } from "./guard.js?v=24";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");

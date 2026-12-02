@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createMoveDetector } from "../src/moves.js";
 import {
   GUARD, REST, LEFT_STRAIGHT, RIGHT_STRAIGHT, LEFT_HOOK, RIGHT_HOOK, BODY_CROSS, BODY_JAB,
-  BODY_LEFT_HOOK, BODY_RIGHT_HOOK, SLIP_LEFT, SLIP_RIGHT, HIGH_GUARD, toFrame, run,
+  BODY_LEFT_HOOK, BODY_RIGHT_HOOK, SLIP_LEFT, SLIP_RIGHT, HIGH_GUARD, toFrame, run, mix,
 } from "./helpers/boxer.js";
 
 test("standing in guard detects nothing", () => {
@@ -65,4 +66,35 @@ test("leaning into a punch is not a slip", () => {
 
 test("high guard held is one block", () => {
   assert.deepEqual(run([[HIGH_GUARD, 400, 400, 500]]), ["block"]);
+});
+
+// A rear hook that swings up high on the way out, then lands with the fist
+// level with the elbow (measured from a real boxer's recording). The fist is
+// highest early, the elbow highest at the end, so comparing the two peaks
+// made it look like a cross. At the arm's furthest reach it is clearly a hook.
+test("a rear hook that loops up high is still a hook", () => {
+  const UP = { rightElbow: [-0.22, -0.45, -0.12], rightWrist: [-0.16, -0.85, -0.12] };
+  const OUT = { rightElbow: [-0.2, -0.56, -0.25], rightWrist: [0.15, -0.55, -0.35] };
+  // Coming back, the fist returns to the chin first, then the elbow drops.
+  const FIST_HOME = { rightElbow: OUT.rightElbow, rightWrist: GUARD.rightWrist };
+  const HOME = { rightElbow: GUARD.rightElbow, rightWrist: GUARD.rightWrist };
+  const between = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, mix(a[n], b[n], k)]));
+  const moves = [];
+  const detector = createMoveDetector({ onMove: (m) => moves.push(m) });
+  const step = 1000 / 60;
+  let time = 0;
+  const play = (ms, poseAt) => {
+    for (let i = 1, n = Math.round(ms / step); i <= n; i++) {
+      time += step;
+      const [target, k] = poseAt(i / n);
+      detector.update(toFrame(target, k), time);
+    }
+  };
+  play(500, () => [REST, 0]);
+  play(100, (k) => [UP, k]); // fist up by the face
+  play(130, (k) => [between(UP, OUT, k), 1]); // swing round
+  play(120, (k) => [between(OUT, FIST_HOME, k), 1]); // fist back to the chin
+  play(150, (k) => [between(FIST_HOME, HOME, k), 1]); // elbow down
+  play(500, () => [REST, 0]);
+  assert.deepEqual(moves, ["right hook"]);
 });
