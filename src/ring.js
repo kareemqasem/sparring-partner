@@ -36,6 +36,50 @@ const mix = (from, to, k) => ({
   size: lerp(from.size ?? 1, to.size ?? 1, k),
 });
 
+// 0 below a, 1 above b, easing smoothly in between.
+const ss = (a, b, x) => ease(Math.max(0, Math.min(1, (x - a) / (b - a))));
+
+// The face, from the rattle level (0..100). Lengths are fractions of the
+// head's radius, tilt is in radians, the rest run 0..1. It depends on the
+// level alone, so nothing on the face gives away his attacks.
+export function faceShape(level) {
+  const k = Math.max(0, Math.min(100, Number(level) || 0)) / 100;
+  const stare = ss(0.75, 1, k); // eyes narrow first, then open into a fixed stare
+  const late = ss(0.8, 1, k);
+  return {
+    eyeOpen: 0.11 - 0.065 * ss(0, 0.55, k) + 0.12 * stare,
+    eyeWidth: 0.17 + 0.04 * stare,
+    glow: ss(0.3, 0.9, k),
+    pupils: ss(0.72, 0.95, k),
+    brow: ss(0.1, 0.6, k),
+    mouthWidth: lerp(0.3, 0.85, ss(0.4, 1, k)) + 0.55 * late,
+    mouthCurve: lerp(0, 0.24, ss(0.35, 1, k)) + 0.1 * late,
+    mouthOpen: lerp(0.015, 0.16, ss(0.72, 1, k)) + 0.08 * late,
+    teeth: ss(0.74, 1, k),
+    cracks: Math.max(0, Math.min(1, (k - 0.5) * 2)),
+    tilt: late * 0.18,
+    haze: ss(0.4, 1, k),
+  };
+}
+
+// Cracks on a unit head (radius 1), built once from a fixed seed. Each one
+// appears over its own stretch of the face's `cracks` value.
+const CRACKS = (() => {
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const starts = [[-0.6, -0.6], [0.7, -0.5], [-0.85, 0.15], [0.55, 0.6], [0.1, -0.95]];
+  return starts.map(([x, y], i) => {
+    const pts = [[x, y]];
+    let a = Math.atan2(-y, -x) + (rand() - 0.5) * 0.8;
+    for (let n = 0; n < 6; n++) {
+      const [lx, ly] = pts[pts.length - 1];
+      a += (rand() - 0.5) * 1.1;
+      pts.push([lx + Math.cos(a) * 0.1, ly + Math.sin(a) * 0.1]);
+    }
+    return { pts, from: i * 0.18, to: i * 0.18 + 0.3 };
+  });
+})();
+
 // Where the open target's ring is drawn.
 const TARGETS = {
   head: { x: 0, y: 0.27, r: 0.125 },
@@ -229,6 +273,102 @@ function arms(view, shoulders) {
   return out;
 }
 
+// Draws the face from `faceShape` on a head of radius R centred at the
+// origin (the caller has moved there, tilted, and clipped to the head).
+// The eyes are a red glow with black pupils, never a ring, so they can't be
+// mistaken for an open target. `flicker` squeezes them shut for this frame.
+function drawFace(ctx, R, f, flicker) {
+  // Cracks.
+  if (f.cracks > 0) {
+    ctx.lineWidth = Math.max(1, R * 0.025);
+    for (const c of CRACKS) {
+      const show = ss(c.from, c.to, f.cracks);
+      if (show <= 0) continue;
+      const n = Math.max(2, Math.round(c.pts.length * show));
+      ctx.strokeStyle = `rgba(255,45,61,${0.3 + 0.5 * show})`;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const [x, y] = c.pts[i];
+        if (i) ctx.lineTo(x * R, y * R);
+        else ctx.moveTo(x * R, y * R);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Eyes and brows.
+  const eh = Math.max(R * 0.015, f.eyeOpen * R * (flicker ? 0.15 : 1));
+  const ew = f.eyeWidth * R;
+  const eyeColour = `rgb(${Math.round(lerp(40, 255, f.glow))},${Math.round(lerp(42, 45, f.glow))},${Math.round(lerp(48, 61, f.glow))})`;
+  let glow = null;
+  if (f.glow > 0) {
+    glow = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.35);
+    glow.addColorStop(0, `rgba(255,45,61,${0.5 * f.glow})`);
+    glow.addColorStop(1, "rgba(255,45,61,0)");
+  }
+  for (const s of [-1, 1]) {
+    const ex = s * 0.38 * R;
+    const ey = -0.1 * R;
+    if (glow) {
+      // One gradient, moved to each eye.
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = eyeColour;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, ew, eh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (f.pupils > 0 && !flicker) {
+      ctx.fillStyle = `rgba(5,5,6,${f.pupils})`;
+      ctx.beginPath();
+      ctx.arc(ex - s * R * 0.02, ey, R * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = "#1a1b1e";
+    ctx.lineWidth = R * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(ex - s * R * 0.22, ey - R * 0.2);
+    ctx.lineTo(ex + s * R * 0.2, ey - R * (0.2 - 0.17 * f.brow));
+    ctx.stroke();
+  }
+
+  // Mouth: a flat line, then a thin smile, then a grin almost ear to ear.
+  const mw = f.mouthWidth * R;
+  const curve = f.mouthCurve * R;
+  const open = f.mouthOpen * R;
+  const my = 0.45 * R;
+  const corner = my - curve * 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-mw / 2, corner);
+  ctx.quadraticCurveTo(0, my + curve, mw / 2, corner);
+  ctx.quadraticCurveTo(0, my + curve + open, -mw / 2, corner);
+  ctx.closePath();
+  ctx.fillStyle = open > R * 0.04 ? "#2a0509" : "#1a1b1e";
+  ctx.fill();
+  ctx.strokeStyle = "#1a1b1e";
+  ctx.lineWidth = R * 0.025;
+  ctx.stroke();
+  if (f.teeth > 0) {
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = `rgba(214,210,200,${f.teeth})`;
+    ctx.lineWidth = R * 0.045;
+    ctx.beginPath();
+    for (let x = -mw / 2 + R * 0.06; x < mw / 2 - R * 0.03; x += R * 0.08) {
+      const yTop = corner + curve * 0.8 * (1 - ((2 * x) / mw) ** 2);
+      ctx.moveTo(x, yTop - R * 0.05);
+      ctx.lineTo(x, yTop + open * 0.55);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 export function drawOpponent(ctx, width, height, view, time) {
   ctx.clearRect(0, 0, width, height);
   if (view.state === "idle") return;
@@ -244,6 +384,17 @@ export function drawOpponent(ctx, width, height, view, time) {
   const bob = Math.sin(time / 380) * size * 0.006;
   const sway = Math.sin(time / 900) * size * 0.012;
   const top = height * 0.3 - size * 0.27 + body.dip * size;
+  const faceIn = view.face ?? {};
+  const face = faceShape(faceIn.level ?? 0);
+
+  // A faint red haze behind him as he closes in on the last stretch.
+  if (face.haze > 0) {
+    const haze = ctx.createRadialGradient(width / 2, height * 0.3, 10, width / 2, height * 0.3, width * 0.6);
+    haze.addColorStop(0, `rgba(255,45,61,${0.14 * face.haze})`);
+    haze.addColorStop(1, "rgba(255,45,61,0)");
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   const X = (fx) => cx + sway + fx * size;
   const Y = (fy) => top + bob + fy * size;
@@ -306,32 +457,35 @@ export function drawOpponent(ctx, width, height, view, time) {
     }
   }
 
-  // Head, knocked back and flashing white when hit.
+  // Head, knocked back and flashing white when hit, and jerked back a
+  // little when he flinches.
   const headX = X(body.head + hurt * 0.04);
-  const headY = Y(0.27 - hurt * 0.03);
+  const headY = Y(0.27 - hurt * 0.03 - 0.02 * Math.max(0, Math.min(1, faceIn.flinch ?? 0)));
   const headR = size * 0.095;
-  disc(headX, headY, headR, hurt > 0.5 ? COLORS.hurt : COLORS.skin);
+  const k = Math.max(0, Math.min(100, faceIn.level ?? 0)) / 100;
+  ctx.save();
+  ctx.translate(headX, headY);
+  ctx.rotate(face.tilt + (faceIn.twitch ?? 0));
+  disc(0, 0, headR, hurt > 0.5 ? COLORS.hurt : COLORS.skin);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, headR, 0, Math.PI * 2);
+  ctx.clip();
   if (hurt <= 0.5) {
-    // Shade under the jaw, light on the brow.
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(headX, headY, headR, 0, Math.PI * 2);
-    ctx.clip();
-    disc(headX, headY + headR * 1.25, headR, COLORS.skinShade);
-    disc(headX - headR * 0.3, headY - headR * 0.75, headR * 0.5, COLORS.skinLight);
-    ctx.restore();
+    // Shade under the jaw, light on the brow, darkening as he turns.
+    disc(0, headR * 1.25, headR, COLORS.skinShade);
+    ctx.globalAlpha = 1 - 0.6 * k;
+    disc(-headR * 0.3, -headR * 0.75, headR * 0.5, COLORS.skinLight);
+    ctx.globalAlpha = 1;
+    if (k > 0) {
+      ctx.fillStyle = `rgba(10,10,12,${0.35 * k})`;
+      ctx.fillRect(-headR, -headR, 2 * headR, 2 * headR);
+    }
   }
-  ring(headX, headY, headR, COLORS.outline, line);
-  // Eyes and brow, so it reads as looking at you.
-  for (const side of [-1, 1]) {
-    disc(headX + side * headR * 0.38, headY - headR * 0.08, headR * 0.1, COLORS.outline);
-    ctx.strokeStyle = COLORS.outline;
-    ctx.lineWidth = line * 1.5;
-    ctx.beginPath();
-    ctx.moveTo(headX + side * headR * 0.6, headY - headR * 0.34);
-    ctx.lineTo(headX + side * headR * 0.2, headY - headR * 0.26);
-    ctx.stroke();
-  }
+  drawFace(ctx, headR, face, faceIn.flicker === true);
+  ctx.restore();
+  ring(0, 0, headR, COLORS.outline, line);
+  ctx.restore();
 
   // The open target: a pulsing red ring where a punch will land. It is
   // never shown while a punch is coming at you.
