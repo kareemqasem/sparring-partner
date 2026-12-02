@@ -99,6 +99,16 @@ export const LEVELS = {
   },
 };
 
+// Hard, but quicker to guard and to punch, and it answers more often.
+LEVELS.master = {
+  ...LEVELS.hard,
+  windupMs: 400,
+  guardMinMs: LEVELS.hard.guardMinMs * 0.75,
+  guardMaxMs: LEVELS.hard.guardMaxMs * 0.75,
+  counterChance: 0.6,
+  comboChance: 0.6,
+};
+
 export const OPPONENT = LEVELS.easy;
 
 // Where each of the boxer's punches lands. "liver" is the opponent's right
@@ -116,6 +126,7 @@ const TARGETS = ["head", "chest", "liver", "side"];
 
 export function createOpponent({ random = Math.random, onEvent = () => {}, level = "easy", config = {} } = {}) {
   let C = { ...LEVELS[level], ...config };
+  let pendingAim = null;     // { habit, target, hand?, punch?, counter?, windupScale?, expiresAt }
 
   let state = "idle";
   let since = 0;
@@ -136,6 +147,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
   let durationMs = Infinity; // length of the round, for pacing defense mode
   let coveredAt = -Infinity; // when it last blocked one of your punches
   let coveredWhere = "head";
+  let aimHabit;              // the habit the current punch is aimed at, if any
   let hurtWhere = null;      // the target it was last hit on
 
   let head = null;           // the boxer's head now
@@ -198,17 +210,28 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
     }
   }
 
-  function startAttack(time, ms, where, counter) {
+  // Takes the pending aim if it is of the wanted kind and has not expired.
+  // An expired aim is dropped.
+  function takeAim(time, counter) {
+    if (pendingAim && pendingAim.expiresAt <= time) pendingAim = null;
+    if (!pendingAim || Boolean(pendingAim.counter) !== counter) return null;
+    const taken = pendingAim;
+    pendingAim = null;
+    return taken;
+  }
+
+  function startAttack(time, ms, where, counter, aimed = null) {
     // One roll picks the hand and whether it is a straight or a hook.
     const roll = random();
-    hand = roll < 0.5 ? "left" : "right";
-    punch = (roll * 2) % 1 < 0.5 ? "straight" : "hook";
-    target = where;
+    hand = aimed?.hand ?? (roll < 0.5 ? "left" : "right");
+    punch = aimed?.punch ?? ((roll * 2) % 1 < 0.5 ? "straight" : "hook");
+    target = aimed ? aimed.target : where;
+    aimHabit = aimed ? aimed.habit : undefined;
     aimedAt = head;
     dodgedAt = -Infinity;
     duckedAt = -Infinity;
     go("windup", time, ms);
-    onEvent({ type: "windup", hand, target, punch, counter });
+    onEvent({ type: "windup", hand, target, punch, counter, aim: aimHabit });
   }
 
   function next(time) {
@@ -216,11 +239,19 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
       const now = stage(time);
       comboLeft = [0, 0, 1, 2][now];
       const toBody = now >= 1 && random() < C.defenseBodyChance;
-      startAttack(time, C.windupMs, toBody ? "body" : "head", false);
+      const aimed = takeAim(time, false);
+      startAttack(time, C.windupMs * (aimed?.windupScale ?? 1), toBody ? "body" : "head", false, aimed);
     } else if (state === "guard") {
       if (random() < C.attackChance) {
         comboLeft = 0;
-        startAttack(time, C.windupMs, random() < C.bodyAttackChance ? "body" : "head", false);
+        const aimed = takeAim(time, false);
+        startAttack(
+          time,
+          C.windupMs * (aimed?.windupScale ?? 1),
+          random() < C.bodyAttackChance ? "body" : "head",
+          false,
+          aimed,
+        );
       } else {
         go("open", time, C.openMs);
         onEvent({ type: "open" });
@@ -232,7 +263,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
       if (result === "hit") score.taken += 1;
       else score.avoided += 1;
       go("strike", time, C.strikeMs);
-      onEvent({ type: "strike", hand, target, result });
+      onEvent({ type: "strike", hand, target, result, aim: aimHabit });
       if (mode === "defense" && score.taken >= C.maxHits) {
         // Too many hits: the round is stopped.
         state = "idle";
@@ -259,8 +290,14 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
   }
 
   return {
-    setLevel(name) {
-      C = { ...LEVELS[name], ...config };
+    setLevel(name, overrides = {}) {
+      C = { ...LEVELS[name], ...config, ...overrides };
+    },
+
+    // Points the next attack (or, with counter: true, the next fire-back) at
+    // one of the boxer's habits. Replaces any aim still pending.
+    aim(aim, time) {
+      pendingAim = aim;
     },
 
     // options.mode: "spar" (default) or "defense".
@@ -344,14 +381,16 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
         coveredWhere = toBody ? "body" : "head";
         onEvent({ type: "blocked", move, where });
         // It always punishes you for going back to the target it is wary of.
+        const counterAim = takeAim(time, true);
         const fireBack =
-          C.counterChance > 0 && (where === wary || random() < C.counterChance);
+          counterAim !== null ||
+          (C.counterChance > 0 && (where === wary || random() < C.counterChance));
         if (fireBack) {
           // It blocks and fires straight back. A blocked body punch is
           // answered upstairs, with a hook to the head.
           const reply = toBody || random() < 0.5 ? "head" : "body";
           comboLeft = random() < C.comboChance ? 1 : 0;
-          startAttack(time, C.counterWindupMs, reply, true);
+          startAttack(time, C.counterWindupMs * (counterAim?.windupScale ?? 1), reply, true, counterAim);
         } else {
           // It covers up, and does not launch an attack straight into your punch.
           until = Math.max(until, time + C.coverUpMs);

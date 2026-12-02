@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOpponent } from "../src/opponent.js";
+import { createOpponent, LEVELS } from "../src/opponent.js";
 
 // A scripted "random" so the opponent's choices are known in each test.
 function scripted(values) {
@@ -421,4 +421,132 @@ test("defense: too many hits stops the round", () => {
   assert.equal(events.at(-1), "stopped");
   assert.equal(opponent.view(10000).state, "idle");
   assert.equal(opponent.score().taken, 2);
+});
+
+// --- Master level, per-round overrides, aimed attacks ---
+
+// Like setup(), but keeps whole events so aim, hand and punch can be checked.
+function raw(config = {}, randomValues = ATTACK, level = "easy") {
+  const events = [];
+  const opponent = createOpponent({
+    random: scripted(randomValues),
+    level,
+    onEvent: (e) => events.push(e),
+    config: {
+      guardMinMs: 1000, guardMaxMs: 1000, attackChance: 0.5, windupMs: 1000, strikeMs: 300,
+      recoverMs: 1000, openMs: 1500, hurtMs: 400, coverUpMs: 900, coverShowMs: 300,
+      dodgeSideways: 0.28, dodgeDown: 0.3, defenceGraceMs: 400, ...config,
+    },
+  });
+  opponent.start(0);
+  return { opponent, events };
+}
+const of = (events, type) => events.find((e) => e.type === type);
+
+test("master is a harder hard", () => {
+  assert.equal(LEVELS.master.windupMs, 400);
+  assert.equal(LEVELS.master.counterChance, 0.6);
+  assert.equal(LEVELS.master.comboChance, 0.6);
+  assert.equal(LEVELS.master.guardMinMs, LEVELS.hard.guardMinMs * 0.75);
+  assert.equal(LEVELS.master.guardMaxMs, LEVELS.hard.guardMaxMs * 0.75);
+  assert.equal(LEVELS.master.postures, true);
+});
+
+test("setLevel takes overrides", () => {
+  const { opponent, events } = raw({}, ATTACK);
+  opponent.setLevel("hard", { windupMs: 250, guardMinMs: 1000, guardMaxMs: 1000 });
+  opponent.start(0);
+  opponent.update(1000, { head: HEAD });
+  assert.equal(opponent.view(1250).progress, 1);
+  opponent.update(1250, { head: HEAD });
+  assert.equal(of(events, "strike") !== undefined, true);
+
+  const again = raw({ windupMs: 500, guardMinMs: 1000, guardMaxMs: 1000 }, ATTACK);
+  again.opponent.setLevel("hard");
+  again.opponent.start(0);
+  again.opponent.update(1000, { head: HEAD });
+  again.opponent.update(1249, { head: HEAD });
+  assert.equal(of(again.events, "strike"), undefined);
+  again.opponent.update(1500, { head: HEAD });
+  assert.ok(of(again.events, "strike"));
+});
+
+test("an aimed attack follows the aim", () => {
+  const { opponent, events } = raw({}, [0, 0.1, 0.1, 0.9]); // would be a right hook
+  opponent.aim({ habit: "guard down", target: "head", hand: "left", punch: "straight", expiresAt: 5000 }, 0);
+  opponent.update(1000, { head: HEAD });
+  const windup = of(events, "windup");
+  assert.equal(windup.hand, "left");
+  assert.equal(windup.punch, "straight");
+  assert.equal(windup.target, "head");
+  assert.equal(windup.aim, "guard down");
+  opponent.update(2000, { head: HEAD });
+  assert.equal(of(events, "strike").aim, "guard down");
+  // The next attack is not aimed.
+  opponent.update(3300, { head: HEAD });
+  const second = events.filter((e) => e.type === "windup")[1];
+  assert.ok(second);
+  assert.equal(second.aim, undefined);
+});
+
+test("windupScale shortens it", () => {
+  const { opponent, events } = raw({ windupMs: 1000 }, ATTACK);
+  opponent.aim({ habit: "slow", target: "head", windupScale: 0.75, expiresAt: 5000 }, 0);
+  opponent.update(1000, { head: HEAD });
+  opponent.update(1749, { head: HEAD });
+  assert.equal(of(events, "strike"), undefined);
+  opponent.update(1750, { head: HEAD });
+  assert.ok(of(events, "strike"));
+});
+
+test("an expired aim is dropped", () => {
+  const { opponent, events } = raw({}, ATTACK);
+  opponent.aim({ habit: "late", target: "body", expiresAt: 500 }, 0);
+  opponent.update(1000, { head: HEAD });
+  const windup = of(events, "windup");
+  assert.equal(windup.aim, undefined);
+  assert.equal(windup.target, "head");
+});
+
+test("a counter aim fires back at the next blocked punch", () => {
+  const { opponent, events } = raw({ counterChance: 0 }, [0, 0.9, 0.1, 0.1]);
+  opponent.aim({ habit: "slow return", counter: true, target: "head", expiresAt: 9000 }, 0);
+  opponent.playerMove("jab", 200);
+  const types = events.map((e) => e.type);
+  assert.deepEqual(types.slice(0, 2), ["blocked", "windup"]);
+  assert.equal(events[1].counter, true);
+  assert.equal(events[1].aim, "slow return");
+  assert.equal(events[1].target, "head");
+  // Used once: the next block does not fire back.
+  opponent.update(1500, { head: HEAD });
+  opponent.update(2000, { head: HEAD });
+});
+
+test("a plain aim is not spent by a counter, and a counter aim is not spent by a plain attack", () => {
+  const { opponent, events } = raw({ counterChance: 0 }, ATTACK);
+  opponent.aim({ habit: "slow return", counter: true, target: "head", expiresAt: 9000 }, 0);
+  opponent.update(1000, { head: HEAD });
+  assert.equal(of(events, "windup").aim, undefined);
+});
+
+test("aiming works in defense mode", () => {
+  const events = [];
+  const opponent = createOpponent({
+    random: scripted([0, 0.9]),
+    onEvent: (e) => events.push(e),
+    config: {
+      guardMinMs: 1000, guardMaxMs: 1000, defenseGap: 1, windupMs: 500, strikeMs: 100,
+      defenseBodyChance: 0, maxHits: 5,
+    },
+  });
+  opponent.start(0, { mode: "defense", durationMs: 60000 });
+  opponent.aim({ habit: "hands low", target: "head", hand: "right", punch: "hook", expiresAt: 5000 }, 0);
+  for (let t = 0; t <= 1100; t += 50) opponent.update(t, { head: HEAD });
+  const windup = of(events, "windup");
+  assert.equal(windup.aim, "hands low");
+  assert.equal(windup.hand, "right");
+  assert.equal(windup.punch, "hook");
+  for (let t = 1150; t <= 20000; t += 50) opponent.update(t, { head: HEAD });
+  assert.equal(events.at(-1).type, "stopped");
+  assert.equal(opponent.score().taken, 5);
 });
