@@ -7,7 +7,7 @@
 
 import { createTracker } from "./pose.js?v=25";
 import { createMoveDetector } from "./moves.js?v=25";
-import { createOpponent } from "./opponent.js?v=25";
+import { createOpponent, LEVELS } from "./opponent.js?v=25";
 import { drawOpponent } from "./ring.js?v=25";
 import { createSession, pickHighlights } from "./session.js?v=25";
 import { createReplay, highlightPlan } from "./replay3d.js?v=25";
@@ -17,6 +17,7 @@ import { loadProfile, saveProfile } from "./profile.js?v=25";
 import { createGuardWatcher } from "./guard.js?v=25";
 import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=25";
 import { loadChoices, saveChoices } from "./sparring-setup.js?v=25";
+import { createRonin } from "./ronin.js?v=25";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -55,6 +56,10 @@ const resultsEl = document.getElementById("results");
 const resultsTitle = document.getElementById("results-title");
 const resultsDetail = document.getElementById("results-detail");
 const resultsList = document.getElementById("results-list");
+const habitEl = document.getElementById("habit");
+const habitTitle = document.getElementById("habit-title");
+const habitText = document.getElementById("habit-text");
+const habitAdvice = document.getElementById("habit-advice");
 const againBtn = document.getElementById("again");
 const closeResultsBtn = document.getElementById("close-results");
 const replayEl = document.getElementById("replay");
@@ -431,6 +436,7 @@ function startCalibration() {
 
 function showCalibrationReport(done, saved, guardSeen = true) {
   resultsMode = "calibration";
+  habitEl.hidden = true;
   againBtn.textContent = "Recalibrate";
   resultsTitle.textContent = "Calibration";
   resultsDetail.textContent =
@@ -465,6 +471,7 @@ let lastSession = null;
 const opponent = createOpponent({
   onEvent(event) {
     if (round && recorder) recorder.event(performance.now() - round.startedAt, event);
+    if (ronin) ronin.onOpponentEvent(event);
     if (event.type === "windup") {
       // Warning: a punch is coming. A low tone means it is going to the body.
       if (!round?.arena.silentWindup) tone(event.target === "body" ? 260 : 520, 0.18, "square", 0.25);
@@ -530,6 +537,15 @@ function showScore() {
 
 // The guard watcher exists only during a round, and only with a calibrated guard.
 let guardWatcher = null;
+// The Ronin hunts your habits during a round.
+let ronin = null;
+const RONIN_PUNCHES = new Set(["jab", "cross", "left hook", "right hook", "chest shot", "liver shot", "side shot"]);
+const HABIT_NAMES = {
+  "other hand down": "Other hand down while punching",
+  "guard down": "Guard down",
+  "slow return": "Slow hands back",
+  tired: "Tiring late in the round",
+};
 let lastHandsUp = -Infinity;
 const HANDS_UP_GAP_MS = 4000;
 
@@ -652,11 +668,16 @@ function startRound() {
   });
   closeReplay();
   lastHandsUp = -Infinity;
+  ronin = createRonin({ difficulty: round.level, startedAt: round.startedAt, endsAt: round.endsAt });
   guardWatcher = profile?.guard
     ? createGuardWatcher({
         guard: profile.guard,
         stance: STANCE,
         onEvent(event) {
+          if (ronin) {
+            const aim = ronin.onGuardEvent(event);
+            if (aim) opponent.aim(aim, event.time);
+          }
           if (event.type !== "guard down" && event.type !== "other hand down") return;
           if (!round || event.time - lastHandsUp < HANDS_UP_GAP_MS) return;
           lastHandsUp = event.time;
@@ -693,6 +714,8 @@ function endRound(why) {
   recorder = null;
   const watcher = guardWatcher;
   guardWatcher = null;
+  const habits = ronin ? ronin.summary() : null;
+  ronin = null;
   round = null;
   sparring = false;
   sparringEl.classList.remove("in-round");
@@ -703,6 +726,7 @@ function endRound(why) {
 
   if (why === "quit") {
     stageEl.classList.remove("sparring");
+    habitEl.hidden = true;
     return;
   }
 
@@ -745,7 +769,28 @@ function endRound(why) {
     row.append(dt, dd);
     resultsList.append(row);
   }
+  showHabit(habits, !!watcher);
   resultsEl.hidden = false;
+}
+
+// The card that says which habit the Ronin hunted.
+function showHabit(habits, hasGuard) {
+  if (!habits) {
+    habitEl.hidden = true;
+    return;
+  }
+  const top = habits.top;
+  habitTitle.textContent = top ? "The habit it hunted" : "The Ronin";
+  habitText.textContent = top
+    ? (HABIT_NAMES[top.habit] ?? top.habit) + ": hunted " + top.hunted + (top.hunted === 1 ? " time, " : " times, ") + top.punished + " landed."
+    : "Clean guard. The Ronin found nothing to hunt.";
+  habitAdvice.textContent = top ? top.advice : "";
+  habitAdvice.hidden = !top;
+  if (!hasGuard) {
+    habitAdvice.hidden = false;
+    habitAdvice.textContent = (top ? top.advice + " " : "") + "Calibrate so the Ronin can read your guard too.";
+  }
+  habitEl.hidden = false;
 }
 
 // Keeps the clock moving and rings the bell when time is up.
@@ -755,6 +800,17 @@ function tickRound(now) {
   if (left <= 0) {
     endRound("time");
     return;
+  }
+  if (ronin) {
+    const t = ronin.tick(now);
+    if (t) {
+      const merged = { ...LEVELS[round.level], ...fightOverrides(round.level, round.arena.id) };
+      opponent.setLevel(round.level, {
+        ...fightOverrides(round.level, round.arena.id),
+        guardMinMs: Math.max(200, Math.round(merged.guardMinMs * t.pressure)),
+        guardMaxMs: Math.max(200, Math.round(merged.guardMaxMs * t.pressure)),
+      });
+    }
   }
   const second = Math.ceil(left / 1000);
   if (second !== round.lastSecond) {
@@ -902,6 +958,7 @@ function run(tracker) {
         showMove(move);
       }
       if (guardWatcher) guardWatcher.punch(move, now);
+      if (ronin && RONIN_PUNCHES.has(move)) ronin.onPlayerPunch(now);
       if (sparring) opponent.playerMove(move, now);
       if (round && recorder) recorder.move(now - round.startedAt, move);
       if (recording && recording.start !== null) {

@@ -240,6 +240,25 @@ h1::before {
   font-weight: 600;
 }
 
+#habit {
+  width: min(100%, 440px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red, #c4161c);
+  background: var(--panel);
+  text-align: left;
+}
+#habit[hidden] { display: none; }
+#habit h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#habit p { margin: 4px 0 0; font-size: 15px; }
+
 #results-buttons {
   display: flex;
   gap: 12px;
