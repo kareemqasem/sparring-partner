@@ -166,3 +166,26 @@ test("peak remembers the highest level reached", () => {
   assert.equal(r.level(2300), 42);
   assert.equal(r.peak(), 62);
 });
+
+test("no idle push when idle is off", () => {
+  const r = make({ start: 0, end: 0, idle: false });
+  assert.equal(r.level(1000 + 8000), 0);
+  assert.equal(r.level(1000 + 60000), 0);
+});
+
+test("idle push is boosted", () => {
+  const r = createRattle({ start: 0, end: 0, boost: 1.6, lengthMs: 60000, startedAt: 1000 });
+  assert.ok(Math.abs(r.level(9000) - 9.6) < 1e-9);
+});
+
+test("a pull at the top shows", () => {
+  const r = make({ ...strengthFor({ ring: "earth" }) });
+  const mid = 1000 + LEN / 2;
+  busy(r, mid);
+  r.onHit(mid);
+  const end = 1000 + LEN;
+  busy(r, end);
+  r.onHit(end);
+  r.onLanded(end);
+  assert.equal(r.level(end), 90);
+});

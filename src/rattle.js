@@ -50,10 +50,9 @@ export function strengthFor({ ring, difficulty, arena } = {}) {
 
 const clamp = (v) => Math.max(0, Math.min(100, v));
 
-export function createRattle({ start, end, lengthMs, startedAt, boost = 1 }) {
+export function createRattle({ start, end, lengthMs, startedAt, boost = 1, idle = true }) {
   const rate = ((end - start) / lengthMs) * boost;
   let offset = 0;
-  let lastPunch = startedAt;
   let nextIdle = startedAt + IDLE_MS;
   let flinchUntil = -Infinity;
   let high = clamp(start);
@@ -67,13 +66,15 @@ export function createRattle({ start, end, lengthMs, startedAt, boost = 1 }) {
   // Move the level by delta at `time`, keeping the result within 0-100.
   const move = (time, delta) => {
     const line = clockLine(time);
+    // Drop any hidden excess above 100 (or below 0) the clock line has since caught up with.
+    offset = Math.max(-line, Math.min(offset, 100 - line));
     const next = clamp(line + offset + delta);
     offset = next - line;
     if (next > high) high = next;
   };
 
   const settleIdle = (time) => {
-    while (nextIdle <= time) {
+    while (idle && nextIdle <= time) {
       move(nextIdle, PUSH.idle * boost);
       nextIdle += IDLE_MS;
     }
@@ -103,8 +104,7 @@ export function createRattle({ start, end, lengthMs, startedAt, boost = 1 }) {
     onGuardDown: (time) => push(time, PUSH.guardDown),
     onPunch: (time) => {
       settleIdle(time);
-      lastPunch = time;
-      nextIdle = lastPunch + IDLE_MS;
+      nextIdle = time + IDLE_MS;
     },
     onLanded: (time) => pull(time, PULL.landed),
     onAvoided: (time) => pull(time, PULL.avoided),

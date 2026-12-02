@@ -31,6 +31,7 @@ export function createComposure({ startedAt, lengthMs }) {
       const lastStart = endedAt - third;
 
       const firstRate = perMinute(punches, startedAt, firstEnd);
+      // endedAt + 1 makes the window end-inclusive, so a punch exactly at the bell counts.
       const lastRate = perMinute(punches, lastStart, endedAt + 1);
       const punchPen = firstRate === 0 ? 0 : Math.min(MAX_PENALTY, Math.max(0, ((firstRate - lastRate) / firstRate) * 100));
 

@@ -1131,7 +1131,7 @@ function startRound(options = sparringRoundOptions()) {
     lastSecond: null,
     thrown: 0, // punches thrown at the opponent, landed or blocked
     rattle: rattle
-      ? createRattle({ start: rattle.start, end: rattle.end, lengthMs, startedAt: now, boost: rattle.boost ?? 1 })
+      ? createRattle({ start: rattle.start, end: rattle.end, lengthMs, startedAt: now, boost: rattle.boost ?? 1, idle: mode !== "defense" })
       : null,
     composure: rattle ? createComposure({ startedAt: now, lengthMs }) : null,
     pulledAt: -Infinity,     // when he last lost ground (the flinch)
