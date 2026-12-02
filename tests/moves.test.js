@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createMoveDetector } from "../src/moves.js";
 import {
   GUARD, REST, LEFT_STRAIGHT, RIGHT_STRAIGHT, LEFT_HOOK, RIGHT_HOOK, BODY_CROSS, BODY_JAB,
-  BODY_LEFT_HOOK, BODY_RIGHT_HOOK, SLIP_LEFT, SLIP_RIGHT, HIGH_GUARD, toFrame, run, mix,
+  BODY_LEFT_HOOK, BODY_RIGHT_HOOK, SLIP_LEFT, SLIP_RIGHT, HIGH_GUARD, toFrame, run, mix, combo,
 } from "./helpers/boxer.js";
 
 test("standing in guard detects nothing", () => {
@@ -97,4 +97,21 @@ test("a rear hook that loops up high is still a hook", () => {
   play(150, (k) => [between(FIST_HOME, HOME, k), 1]); // elbow down
   play(500, () => [REST, 0]);
   assert.deepEqual(moves, ["right hook"]);
+});
+
+for (const gap of [150, 250, 400]) {
+  test(`cross then left body hook counts both (${gap} ms apart)`, () => {
+    assert.deepEqual(combo(RIGHT_STRAIGHT, BODY_LEFT_HOOK, gap), ["cross", "liver shot"]);
+  });
+  test(`cross then left hook to the head counts both (${gap} ms apart)`, () => {
+    assert.deepEqual(combo(RIGHT_STRAIGHT, LEFT_HOOK, gap), ["cross", "left hook"]);
+  });
+}
+
+test("jab then right body hook counts both", () => {
+  assert.deepEqual(combo(LEFT_STRAIGHT, BODY_RIGHT_HOOK, 200), ["jab", "side shot"]);
+});
+
+test("lone cross is not a body shot", () => {
+  assert.deepEqual(run([[RIGHT_STRAIGHT, 150, 200]]), ["cross"]);
 });

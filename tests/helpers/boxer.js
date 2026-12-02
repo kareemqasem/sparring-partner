@@ -68,6 +68,37 @@ export function run(script, options = {}) {
   return moves;
 }
 
+// Two punches thrown with overlapping arms: pose `b` starts `gapMs` after
+// pose `a`. Each goes out over 150 ms and back over 200 ms. Half a second
+// of guard first, 2.5 s in all. Returns the moves that were detected.
+export function combo(a, b, gapMs, options = {}) {
+  const moves = [];
+  const detector = createMoveDetector({ ...options, onMove: (m) => moves.push(m) });
+  const step = 1000 / 60;
+  const startA = 500;
+  const startB = 500 + gapMs;
+  const ramp = (time, start) => {
+    const dt = time - start;
+    if (dt <= 0 || dt >= 350) return 0;
+    return dt < 150 ? dt / 150 : 1 - (dt - 150) / 200;
+  };
+  for (let time = 0; time <= 2500; time += step) {
+    const ka = ramp(time, startA);
+    const kb = ramp(time, startB);
+    const world = {};
+    const image = {};
+    for (const name of Object.keys(GUARD)) {
+      let p = GUARD[name];
+      if (a[name]) p = mix(p, a[name], ka);
+      if (b[name]) p = mix(p, b[name], kb);
+      const [x, y, z] = p;
+      world[name] = { x, y, z, visibility: 1 };
+      image[name] = { x: 0.5 + x * 0.5, y: 1 + y * 0.8, z, visibility: 1 };
+    }
+    detector.update({ world, image }, time);
+  }
+  return moves;
+}
 
 // ---- Recordings -----------------------------------------------------------
 // Builds a recording in the page's saved format, as if a boxer had thrown
