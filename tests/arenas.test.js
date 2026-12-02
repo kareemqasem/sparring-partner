@@ -104,7 +104,7 @@ test("unknown arena throws", () => {
 });
 
 // A fake canvas context that does nothing but remember every colour set.
-function fakeContext(colours) {
+function fakeContext(colours, scales = []) {
   const noop = () => {};
   const gradient = () => ({ addColorStop: (_o, c) => colours.push(c) });
   return new Proxy(
@@ -112,6 +112,7 @@ function fakeContext(colours) {
     {
       get(_t, prop) {
         if (prop === "createLinearGradient" || prop === "createRadialGradient") return gradient;
+        if (prop === "scale") return (x, y) => scales.push([x, y]);
         return noop;
       },
       set(_t, prop, value) {
@@ -152,4 +153,15 @@ test("every arena draws in greys and dark reds only", () => {
 
 test("drawArena rejects an unknown arena", () => {
   assert.throws(() => drawArena(fakeContext([]), "moon", 800, 450));
+});
+
+test("arenas draw on 4:3 and tall phone canvases with a uniform scale", () => {
+  for (const [w, h] of [[800, 600], [320, 568]]) {
+    for (const arena of ARENAS) {
+      const scales = [];
+      assert.doesNotThrow(() => drawArena(fakeContext([], scales), arena.id, w, h), arena.id);
+      assert.ok(scales.length > 0, `${arena.id} scales the design`);
+      for (const [x, y] of scales) assert.equal(x, y, `${arena.id} ${w}x${h} scale is uniform`);
+    }
+  }
 });

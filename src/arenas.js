@@ -240,12 +240,12 @@ function earthScene(ctx, r) {
   ctx.lineTo(-80, H);
   ctx.fill();
   // Corner posts with dark-red pads, ropes in grey.
-  for (const x of [92, W - 92]) {
+  for (const x of [130, W - 130]) {
     fillRectWith(ctx, "#6a6b6f", x - 7, H * 0.4, 14, H * 0.32);
     fillRectWith(ctx, RED, x - 11, H * 0.4, 22, H * 0.18);
   }
-  ropes(ctx, 92, W - 92, [H * 0.45, H * 0.52, H * 0.59, H * 0.66], "#58595d", 4);
-  ropes(ctx, 92, W - 92, [H * 0.48, H * 0.55, H * 0.62], "#3a3b3e", 2);
+  ropes(ctx, 130, W - 130, [H * 0.45, H * 0.52, H * 0.59, H * 0.66], "#58595d", 4);
+  ropes(ctx, 130, W - 130, [H * 0.48, H * 0.55, H * 0.62], "#3a3b3e", 2);
 }
 
 function waterScene(ctx, r) {
@@ -284,18 +284,18 @@ function waterScene(ctx, r) {
     line(ctx, "rgba(8,8,8,0.7)", 2, W / 2 + i * 26, H * 0.68, W / 2 + i * 70, H);
   }
   // Posts and a lantern line; only the outer lanterns glow dark red.
-  for (const px of [40, W - 40]) fillRectWith(ctx, "#121212", px - 8, H * 0.3, 16, H * 0.7);
+  for (const px of [110, W - 110]) fillRectWith(ctx, "#121212", px - 8, H * 0.3, 16, H * 0.7);
   ctx.beginPath();
-  for (let lx = 40; lx <= W - 40; lx += 10) {
-    const ly = H * 0.3 + Math.sin(((lx - 40) / (W - 80)) * Math.PI) * 40;
-    if (lx === 40) ctx.moveTo(lx, ly);
+  for (let lx = 110; lx <= W - 110; lx += 10) {
+    const ly = H * 0.3 + Math.sin(((lx - 110) / (W - 220)) * Math.PI) * 40;
+    if (lx === 110) ctx.moveTo(lx, ly);
     else ctx.lineTo(lx, ly);
   }
   ctx.strokeStyle = "#050505";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   for (let i = 1; i < 7; i++) {
-    const lx = 40 + (i * (W - 80)) / 7;
+    const lx = 110 + (i * (W - 220)) / 7;
     const ly = H * 0.3 + Math.sin((i / 7) * Math.PI) * 40 + 16;
     const red = redAllowed(lx, ly);
     if (red) glow(ctx, lx, ly, 46, "#6a1a16", 0.5);
@@ -380,14 +380,14 @@ function fireScene(ctx, r) {
     }
   }
   // Ring posts; red rope segments only in the outer thirds.
-  for (const x of [80, W - 80]) {
+  for (const x of [120, W - 120]) {
     fillRectWith(ctx, "#2e2e30", x - 7, H * 0.42, 14, H * 0.32);
     fillRectWith(ctx, RED, x - 11, H * 0.42, 22, H * 0.18);
   }
   const ys = [H * 0.48, H * 0.56, H * 0.64];
-  ropes(ctx, 80, W - 80, ys, "#454547", 4);
-  ropes(ctx, 80, 260, ys, RED, 4);
-  ropes(ctx, 540, W - 80, ys, RED, 4);
+  ropes(ctx, 120, W - 120, ys, "#454547", 4);
+  ropes(ctx, 120, 260, ys, RED, 4);
+  ropes(ctx, 540, W - 120, ys, RED, 4);
 }
 
 function windScene(ctx, r) {
@@ -519,18 +519,23 @@ const SCENES = {
   void: [voidScene, 55],
 };
 
-// Paints an arena to fill a width x height canvas: greys, plus dark red only
+// Paints an arena to fill a width x height canvas (any shape; a 4:3 stage
+// crops the design's sides by about 12% each): greys, plus dark red only
 // in the outer thirds and the top quarter. The opponent is drawn on top by
 // the caller.
 export function drawArena(ctx, arenaId, width, height) {
   const scene = SCENES[arenaId];
   if (!scene) throw new Error(`Unknown arena: ${arenaId}`);
   const [paint, seed] = scene;
+  // Uniform "cover" scale: the 800x450 design is centred and the overflow
+  // cropped equally, so shapes never stretch whatever the canvas shape.
+  const scale = Math.max(width / W, height / H);
   ctx.save();
-  ctx.scale(width / W, height / H);
   ctx.beginPath();
-  ctx.rect(0, 0, W, H);
+  ctx.rect(0, 0, width, height);
   ctx.clip();
+  ctx.translate((width - W * scale) / 2, (height - H * scale) / 2);
+  ctx.scale(scale, scale);
   paint(ctx, rng(seed));
   ctx.restore();
 }
