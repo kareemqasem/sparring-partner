@@ -32,7 +32,7 @@ export const SLIP_RIGHT = { nose: [-0.22, -0.69, -0.05] };
 export const HIGH_GUARD = { leftWrist: [0.08, -0.78, -0.15], rightWrist: [-0.08, -0.78, -0.15] };
 export const REST = {};
 
-const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+export const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export function toFrame(target, k) {
   const world = {};
@@ -101,7 +101,8 @@ const BEEP_GAP_MS = 2000;
 const FRAME_MS = 1000 / 60;
 
 // `speed` below 1 slows the out and back movement (a slower boxer).
-export function makeRecording(blocks, { speed = 1 } = {}) {
+// `poses` swaps in a different way of throwing a move, e.g. { cross: [pose, outMs, backMs, holdMs] }.
+export function makeRecording(blocks, { speed = 1, poses = {} } = {}) {
   const cues = [];
   const reps = [];
   let t = LEAD_IN_MS;
@@ -109,7 +110,7 @@ export function makeRecording(blocks, { speed = 1 } = {}) {
     t += BLOCK_LEAD_MS;
     for (let i = 0; i < block.reps; i++) {
       cues.push({ t, move: block.move });
-      const [pose, outMs, backMs, holdMs] = REPS[block.move];
+      const [pose, outMs, backMs, holdMs] = poses[block.move] ?? REPS[block.move];
       reps.push({ start: t, pose, outMs: outMs / speed, backMs: backMs / speed, holdMs });
       t += BEEP_GAP_MS;
     }

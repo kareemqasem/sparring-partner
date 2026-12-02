@@ -2,7 +2,7 @@
 // saved frames through the move detector and count how many cued reps it
 // recognised.
 
-import { createMoveDetector, TUNING } from "./moves.js?v=23";
+import { createMoveDetector, TUNING } from "./moves.js?v=24";
 
 export const CALIBRATION_DRILL = {
   countdown: true, // "3, 2, 1" before every rep (see drill-plan.js)
@@ -64,8 +64,15 @@ export function scoreRecording(recording, tuning = {}, stance = "orthodox") {
 
 export const FIT_KEYS = [
   "strikeStartSpeed", "straightMinSpeed", "rearMinSpeed", "leadHookMinSpeed", "bodyMinSpeed",
-  "straightReach", "leadStraightElbowUp", "rearElbowUp", "slipDistance", "slipDip", "blockHeight",
+  "straightReach", "leadStraightElbowUp", "rearElbowUp", "rearFistAboveElbow", "slipDistance", "slipDip",
+  "blockHeight",
 ];
+
+// Heights of the elbow or fist against the shoulder sit near zero and can be
+// either side of it, so a percentage can't move them far enough. These are
+// stepped by a fixed amount (in body widths) instead.
+const FIT_STEPS = [-0.4, -0.3, -0.2, -0.1, 0.1, 0.2];
+const STEPPED_KEYS = new Set(["leadStraightElbowUp", "rearElbowUp", "rearFistAboveElbow"]);
 
 const FIT_FACTORS = [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.3];
 const FIT_PASSES = 2;
@@ -89,8 +96,10 @@ export function fitTuning(recording, stance = "orthodox", keys = FIT_KEYS) {
     for (const key of keys) {
       const start = current[key] ?? TUNING[key];
       let pick = start;
-      for (const factor of FIT_FACTORS) {
-        const value = start * factor;
+      const candidates = STEPPED_KEYS.has(key)
+        ? FIT_STEPS.map((step) => start + step)
+        : FIT_FACTORS.map((factor) => start * factor);
+      for (const value of candidates) {
         const score = scoreUnpacked({ ...current, [key]: value });
         const result = net(score);
         if (result > best || (result === best && away(key, value) < away(key, pick))) {
