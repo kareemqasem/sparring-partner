@@ -44,10 +44,10 @@ const sentinel = opp("sentinel", "The Sentinel",
   "Easy settings: a one-second warning before each punch, head shots only, and a guard that drops by itself now and then.",
   "easy");
 const tide = opp("tide", "The Tide",
-  "Easy settings in defence mode: it throws punches at you in waves and you only defend.",
+  "Easy settings in defence mode: it only attacks, and you only defend. Over the round it builds from single head punches, to body shots, to two-punch and then three-punch combinations.",
   "easy", {}, "defense");
 const mirror = opp("mirror", "The Mirror",
-  "Medium settings: one target is open at a time and it changes, punching a covered target gets blocked and sometimes answered.",
+  "Medium settings: it throws head and body punches. One target is open at a time and it changes, and punching a covered target gets blocked and sometimes answered.",
   "medium");
 const bull = opp("bull", "The Bull",
   "Hard settings with a shorter guard time and more combinations: it covers up for less time and follows its counters with a second punch more often.",
@@ -84,7 +84,7 @@ const earth = {
       target("guardDrops", "<=", 3, "Guard drops"),
     ],
   },
-  passQuote: q(1),
+  passQuote: q(10),
 };
 
 const water = {
@@ -147,9 +147,9 @@ const wind = {
   lesson: {
     title: "Facing pressure",
     quote: q(12),
-    teaching: "The Bull comes forward with short guard time and double punches. Move quickly, defend the first punch and be ready for the second.",
+    teaching: "The Bull pauses only briefly between attacks, and when you punch into its guard it often fires back with two punches. Punch with care, and be ready to defend both of its replies.",
     drills: [
-      drill("Defend the double", "Defend the first punch, then the second one that follows it.", bull),
+      drill("Defend the reply", "Throw a punch into its guard, then defend the punch it fires back, and the second one if it follows.", bull),
       drill("Answer and move", "After you defend, hit once and get your guard back up before it covers and attacks again.", bull),
     ],
     round: { opponent: bull, minutes: 3 },
