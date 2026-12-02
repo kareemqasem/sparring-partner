@@ -108,7 +108,18 @@ h1::before {
     radial-gradient(ellipse at 50% 35%, #15161a 0%, #050506 75%);
 }
 
-#stage.sparring #ring { display: block; }
+#stage.sparring #ring { display: block; background: none; }
+
+/* The chosen arena, behind the opponent. Only shown during a round. */
+#arena {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+#stage.sparring #arena { display: block; }
 
 #flash {
   position: absolute;
@@ -383,3 +394,122 @@ input[type="checkbox"] { accent-color: var(--red); }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* The sparring setup: opponent, arena, difficulty, round length, mode. */
+#sparring {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#sparring[hidden] { display: none; }
+
+#sparring h2 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* During a round only the Stop button stays. */
+#sparring.in-round { padding: 0; border: 0; background: none; }
+#sparring.in-round > .group { display: none; }
+
+#roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.opp {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel-2);
+  box-shadow: none;
+  color: var(--text);
+  font-family: inherit;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+
+.opp b { display: block; font-size: 14px; line-height: 1.2; }
+.opp span span { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.opp .face {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line-bright);
+  background: radial-gradient(circle at 40% 35%, #2a2c31, #111214);
+}
+.opp.on { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+.opp.locked { opacity: 0.45; cursor: default; }
+.opp.locked .face { border-style: dashed; background: #0c0c0e; }
+
+#arena-thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#arena-thumbs button {
+  display: grid;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000;
+  box-shadow: none;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#arena-thumbs canvas { width: 100%; aspect-ratio: 16 / 9; display: block; }
+#arena-thumbs span {
+  padding: 4px 2px;
+  overflow: hidden;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#arena-thumbs button.on { border-color: var(--red); }
+#arena-thumbs button.on span { color: #fff; }
+
+#arena-rules { display: grid; gap: 6px; margin-top: 10px; font-size: 14px; }
+#arena-rules div { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+#arena-rules i { color: var(--red); font-family: var(--mono); font-style: normal; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chips button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-bright);
+  border-radius: 999px;
+  background: var(--panel-2);
+  box-shadow: none;
+  color: var(--text);
+  letter-spacing: 0.06em;
+}
+
+.chips button.on { border-color: var(--red); background: var(--red); color: #fff; }
+
+#difficulty-note { min-height: 2.6em; margin: 8px 0 0; color: var(--muted); font-size: 13.5px; }
+
+#sparring > #spar { width: 100%; }

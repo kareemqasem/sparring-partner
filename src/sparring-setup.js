@@ -1,6 +1,6 @@
 // The choices made on the free sparring screen, remembered between visits.
 
-import { ARENAS } from "./arenas.js?v=24";
+import { ARENAS } from "./arenas.js?v=25";
 
 export const SPARRING_KEY = "codeOfWar.sparring";
 
