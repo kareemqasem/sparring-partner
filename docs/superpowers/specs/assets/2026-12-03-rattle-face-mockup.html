@@ -1,0 +1,281 @@
+<title>Rattle Face Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one live ring view with controls, then the four stages on his real head, then the trial-boost chart. Single dark cyber look by choice, like the app. */
+:root {
+  --bg: #0b0b0d; --panel: #151519; --line: #2c2c33; --fg: #e6e6ea; --dim: #9a9aa3; --red: #ff2d3d; --ok: #3fbf7f;
+  --display: "Space Grotesk", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 26px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 30px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; line-height: 1.1; }
+h2 { font-size: 1.2rem; }
+p { margin: 0; color: var(--dim); }
+section { display: grid; gap: 12px; }
+.eyebrow { font: 500 .72rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+.stage { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #050506; }
+.stage canvas { width: 100%; aspect-ratio: 4 / 3; display: block; }
+.hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; font: 500 .8rem var(--mono); color: var(--fg); text-shadow: 0 1px 4px #000; letter-spacing: .06em; }
+.meter { height: 8px; border-radius: 4px; background: var(--panel); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--red); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: 600 .85rem var(--body); border-radius: 6px; padding: 8px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+button.good { border-color: var(--ok); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+label { font: 500 .72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); display: grid; gap: 6px; }
+input[type=range] { width: 100%; accent-color: var(--red); }
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; display: block; background: #050506; }
+figcaption { font-size: .8rem; color: var(--dim); }
+figcaption b { display: block; font: 500 .72rem var(--mono); letter-spacing: .08em; color: var(--fg); }
+.chart { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel); }
+.chart svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--dim); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+.ask { border: 1px solid var(--red); border-radius: 8px; padding: 12px 14px; }
+.ask p { color: var(--fg); }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <div class="eyebrow">The Code of War · face mockup</div>
+    <h1>The face, on his real head</h1>
+    <p>This is the opponent as he looks in the app, with the face drawn live from one rattle level. Play a round, then try taking hits or landing clean.</p>
+  </header>
+
+  <section>
+    <div class="stage">
+      <canvas id="big" aria-label="The opponent in the ring with his face at the current rattle level"></canvas>
+      <div class="hud"><span id="clock">0:00</span><span id="stagename">CALM</span></div>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+    <div class="row">
+      <button type="button" class="primary" id="play">Play a round</button>
+      <button type="button" class="primary" id="playTrial">Play a trial's final round (+60%)</button>
+    </div>
+    <div class="row">
+      <button type="button" id="hit">You take a hit</button>
+      <button type="button" id="drop">You drop your guard</button>
+      <button type="button" class="good" id="clean">You land clean</button>
+      <button type="button" class="good" id="slip">You slip a punch</button>
+      <button type="button" id="tell">He's about to punch</button>
+    </div>
+    <label for="lvl">Rattle level <span id="lvlv">0</span>
+      <input type="range" id="lvl" min="0" max="100" value="0">
+    </label>
+    <p>"He's about to punch" shows the only warning he gives on purpose: a quick flicker of the eyes. The Void ring removes it.</p>
+  </section>
+
+  <section>
+    <h2>The four stages</h2>
+    <div class="strip">
+      <figure><canvas data-k="0.05"></canvas><figcaption><b>CALM</b>Grey eyes, flat mouth.</figcaption></figure>
+      <figure><canvas data-k="0.38"></canvas><figcaption><b>FOCUSED</b>Brows drop, eyes narrow and redden.</figcaption></figure>
+      <figure><canvas data-k="0.66"></canvas><figcaption><b>HUNGRY</b>Red eyes, cracks, a thin smile.</figcaption></figure>
+      <figure><canvas data-k="1"></canvas><figcaption><b>LAST STRETCH</b>Pinprick stare, grin ear to ear, head tilted.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>A normal round vs a trial's final round</h2>
+    <p>Same round, same two hits you take. In the trial's final round he climbs 60% faster and every mistake pushes him 60% further, so he reaches the full grin with well over a minute to go.</p>
+    <div class="chart">
+      <svg id="chart" viewBox="0 0 360 170" role="img" aria-label="Rattle level over a 3 minute round: the trial final round reaches the top about a minute earlier"></svg>
+      <div class="legend"><span style="--c:#9a9aa3">Normal round</span><span style="--c:#ff2d3d">Trial final round (+60%)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Red eyes vs the red target</h2>
+    <p>Left: his eyes in the last stretch, a red glow with black pinprick pupils. Right: an open target, the red ring the app already uses. They stay clearly different.</p>
+    <div class="strip" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <figure><canvas id="eyesOnly"></canvas><figcaption><b>HIS EYES</b>Glow, no ring.</figcaption></figure>
+      <figure><canvas id="targetOnly"></canvas><figcaption><b>OPEN TARGET</b>Bold red ring, as today.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="ask">
+    <div class="eyebrow">Your call</div>
+    <p>Chosen: this face. Next, the design and build plan.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  const C = { shirt: "#1d1f23", shirtShade: "#121316", skin: "#8f9298", skinShade: "#5c5f65", skinLight: "#c9cbd0", glove: "#ff2d3d", gloveLight: "#ff7f89", outline: "#3a3d43", red: "#ff2d3d" };
+  const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Fixed crack paths on a unit head (radius 1), revealed as the level rises.
+  const cracks = (() => {
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    return [[-0.6, -0.6], [0.7, -0.5], [-0.85, 0.15], [0.55, 0.6], [0.1, -0.95]].map(([x, y], i) => {
+      const pts = [[x, y]]; let a = Math.atan2(-y, -x) + (r() - 0.5) * 0.8;
+      for (let k = 0; k < 6; k++) { const l = pts[pts.length - 1]; a += (r() - 0.5) * 1.1; pts.push([l[0] + Math.cos(a) * 0.1, l[1] + Math.sin(a) * 0.1]); }
+      return { pts, at: 0.5 + i * 0.09 };
+    });
+  })();
+
+  // The face, drawn on a head of radius R centred at (hx, hy). k is the rattle level 0..1.
+  function drawFace(ctx, hx, hy, R, k, o = {}) {
+    const glow = ss(0.3, 0.9, k);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(ss(0.8, 1, k) * 0.18 + (o.twitch || 0) * 0.05);
+    // head, as in the app, darkening a little as he turns
+    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = C.skinShade; ctx.beginPath(); ctx.arc(0, R * 1.25, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.skinLight; ctx.globalAlpha = 0.6 * (1 - 0.6 * k); ctx.beginPath(); ctx.arc(-R * 0.3, -R * 0.75, R * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgba(10,10,12,${0.35 * k})`; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+    // cracks
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const c of cracks) {
+      const show = ss(c.at, c.at + 0.15, k); if (show <= 0) continue;
+      const n = Math.max(2, Math.round(c.pts.length * show));
+      ctx.strokeStyle = `rgba(255,45,61,${0.3 + 0.5 * show})`; ctx.lineWidth = Math.max(1, R * 0.025);
+      ctx.beginPath(); c.pts.slice(0, n).forEach(([x, y], i) => i ? ctx.lineTo(x * R, y * R) : ctx.moveTo(x * R, y * R)); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = C.outline; ctx.lineWidth = Math.max(2, R * 0.04); ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+
+    // eyes: narrow first, then a wide fixed stare
+    const flick = o.flicker ? 1 : 0;
+    const eh = (0.11 - 0.065 * ss(0, 0.55, k) + 0.12 * ss(0.75, 1, k)) * R * (flick ? 0.15 : 1);
+    const ew = (0.17 + 0.04 * ss(0.75, 1, k)) * R;
+    const er = Math.round(lerp(40, 255, glow)), eg = Math.round(lerp(42, 45, glow)), eb = Math.round(lerp(48, 61, glow));
+    const brow = ss(0.1, 0.6, k);
+    for (const s of [-1, 1]) {
+      const ex = s * 0.38 * R, ey = -0.1 * R;
+      if (glow > 0) { const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, R * 0.35); g.addColorStop(0, `rgba(255,45,61,${0.5 * glow})`); g.addColorStop(1, "rgba(255,45,61,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, R * 0.35, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = `rgb(${er},${eg},${eb})`;
+      ctx.beginPath(); ctx.ellipse(ex, ey, ew, Math.max(R * 0.015, eh), 0, 0, Math.PI * 2); ctx.fill();
+      const pup = ss(0.72, 0.95, k);
+      if (pup > 0 && !flick) { ctx.fillStyle = `rgba(5,5,6,${pup})`; ctx.beginPath(); ctx.arc(ex - s * R * 0.02, ey, R * 0.03, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = "#1a1b1e"; ctx.lineWidth = R * 0.07;
+      ctx.beginPath(); ctx.moveTo(ex - s * R * 0.22, ey - R * 0.2); ctx.lineTo(ex + s * R * 0.2, ey - R * (0.2 - 0.17 * brow)); ctx.stroke();
+    }
+
+    // mouth: flat line, thin smile, then a grin almost ear to ear
+    const late = ss(0.8, 1, k);
+    const mw = (lerp(0.3, 0.85, ss(0.4, 1, k)) + 0.55 * late) * R;
+    const curve = (lerp(0, 0.24, ss(0.35, 1, k)) + 0.1 * late) * R;
+    const open = (lerp(0.015, 0.16, ss(0.72, 1, k)) + 0.08 * late) * R;
+    const my = 0.45 * R;
+    ctx.beginPath();
+    ctx.moveTo(-mw / 2, my - curve * 0.6);
+    ctx.quadraticCurveTo(0, my + curve, mw / 2, my - curve * 0.6);
+    ctx.quadraticCurveTo(0, my + curve + open, -mw / 2, my - curve * 0.6);
+    ctx.closePath();
+    ctx.fillStyle = open > R * 0.04 ? "#2a0509" : "#1a1b1e"; ctx.fill();
+    ctx.strokeStyle = "#1a1b1e"; ctx.lineWidth = R * 0.025; ctx.stroke();
+    const teeth = ss(0.74, 1, k);
+    if (teeth > 0) {
+      ctx.save(); ctx.clip();
+      ctx.strokeStyle = `rgba(214,210,200,${teeth})`; ctx.lineWidth = R * 0.045;
+      for (let x = -mw / 2 + R * 0.06; x < mw / 2 - R * 0.03; x += R * 0.08) {
+        const yTop = my - curve * 0.6 + curve * 0.8 * (1 - Math.pow((2 * x) / mw, 2));
+        ctx.beginPath(); ctx.moveTo(x, yTop - R * 0.05); ctx.lineTo(x, yTop + open * 0.55); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // The whole figure as in the app: torso, neck, head, gloves up by the chin.
+  function drawFighter(ctx, w, h, k, o = {}) {
+    ctx.fillStyle = "#050506"; ctx.fillRect(0, 0, w, h);
+    const haze = ss(0.4, 1, k);
+    if (haze > 0) { const g = ctx.createRadialGradient(w / 2, h * 0.3, 10, w / 2, h * 0.3, w * 0.6); g.addColorStop(0, `rgba(255,45,61,${0.14 * haze})`); g.addColorStop(1, "rgba(255,45,61,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+    const size = Math.min(h * 1.45, w * 1.25);
+    const cx = w / 2 + (o.sway || 0) * size;
+    const top = h * 0.3 - size * 0.27 + (o.flinch || 0) * size * -0.02;
+    const X = (fx) => cx + fx * size, Y = (fy) => top + fy * size;
+    ctx.fillStyle = C.skinShade; ctx.fillRect(X(-0.045), Y(0.33), size * 0.09, size * 0.1);
+    ctx.fillStyle = C.shirt; ctx.strokeStyle = C.outline; ctx.lineWidth = Math.max(2, size * 0.006);
+    ctx.beginPath(); ctx.moveTo(X(-0.24), Y(0.46)); ctx.quadraticCurveTo(X(-0.23), Y(0.39), X(-0.08), Y(0.39)); ctx.lineTo(X(0.08), Y(0.39)); ctx.quadraticCurveTo(X(0.23), Y(0.39), X(0.24), Y(0.46)); ctx.lineTo(X(0.18), Y(1.1)); ctx.lineTo(X(-0.18), Y(1.1)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    drawFace(ctx, X(0), Y(0.27 + (o.flinch || 0) * -0.02), size * 0.095, k, o);
+    for (const s of [-1, 1]) {
+      const gx = X(s * 0.1), gy = Y(0.42), r = size * 0.06;
+      const g = ctx.createRadialGradient(gx - r * 0.3, gy - r * 0.35, r * 0.1, gx, gy, r * 1.1); g.addColorStop(0, C.gloveLight); g.addColorStop(1, C.glove);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(gx, gy, r * 0.9, r, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function setup(cv, w, h) { const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return c; }
+
+  // Four stages: crop on the head and shoulders.
+  document.querySelectorAll(".strip canvas[data-k]").forEach((cv) => {
+    const c = setup(cv, 200, 200);
+    c.fillStyle = "#050506"; c.fillRect(0, 0, 200, 200);
+    drawFace(c, 100, 92, 70, Number(cv.dataset.k));
+  });
+  { const c = setup(document.getElementById("eyesOnly"), 200, 200); c.fillStyle = "#050506"; c.fillRect(0, 0, 200, 200); drawFace(c, 100, 100, 80, 1); }
+  { const c = setup(document.getElementById("targetOnly"), 200, 200); c.fillStyle = "#050506"; c.fillRect(0, 0, 200, 200); drawFace(c, 100, 100, 80, 0.05);
+    c.strokeStyle = C.red; c.lineWidth = 8; c.beginPath(); c.arc(100, 100, 92, 0, Math.PI * 2); c.stroke(); }
+
+  // The rattle model used by the mockup: the clock climbs to the top at the bell; mistakes push, composure pulls.
+  const ROUND = 180, HIT = 12, DROP = 8, CLEAN = 10, SLIP = 7;
+  function climbRate(boost) { return (100 / ROUND) * boost; }
+
+  // Chart: same round with two hits at 0:50 and 1:30.
+  (function chart() {
+    const svg = document.getElementById("chart");
+    const W = 360, H = 170, L = 34, B = 140, T = 12, R = 350;
+    const x = (t) => L + (t / ROUND) * (R - L), y = (v) => B - (v / 100) * (B - T);
+    const run = (boost) => { let v = 0, pts = []; for (let t = 0; t <= ROUND; t += 1) { v += climbRate(boost); if (t === 50 || t === 90) v += HIT * boost; v = Math.min(100, v); pts.push([x(t), y(v)]); } return pts.map((p) => p.join(",")).join(" "); };
+    let s = "";
+    for (const v of [0, 50, 100]) s += `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="#2c2c33"/><text x="${L - 6}" y="${y(v) + 4}" fill="#9a9aa3" font-size="10" text-anchor="end">${v}</text>`;
+    for (const t of [0, 60, 120, 180]) s += `<text x="${x(t)}" y="${B + 16}" fill="#9a9aa3" font-size="10" text-anchor="middle">${t / 60}:00</text>`;
+    s += `<text x="${L}" y="${y(100) - 2}" fill="#9a9aa3" font-size="9">full grin</text>`;
+    s += `<polyline fill="none" stroke="#9a9aa3" stroke-width="2" points="${run(1)}"/>`;
+    s += `<polyline fill="none" stroke="#ff2d3d" stroke-width="2.5" points="${run(1.6)}"/>`;
+    s += `<line x1="${x(50)}" x2="${x(50)}" y1="${T}" y2="${B}" stroke="#2c2c33" stroke-dasharray="3 3"/><line x1="${x(90)}" x2="${x(90)}" y1="${T}" y2="${B}" stroke="#2c2c33" stroke-dasharray="3 3"/>`;
+    s += `<text x="${x(70)}" y="${T + 10}" fill="#9a9aa3" font-size="9" text-anchor="middle">hits</text>`;
+    svg.innerHTML = s;
+  })();
+
+  // Live view.
+  const cv = document.getElementById("big");
+  let ctx, W, H;
+  function size() { const r = cv.getBoundingClientRect(); W = Math.max(280, Math.round(r.width)); H = Math.round(W * 0.75); ctx = setup(cv, W, H); }
+  size(); addEventListener("resize", () => { size(); draw(); });
+  const slider = document.getElementById("lvl"), lvlv = document.getElementById("lvlv"), bar = document.getElementById("bar");
+  const clock = document.getElementById("clock"), stageName = document.getElementById("stagename");
+  let level = 0, t = 0, boost = 1, playing = false, last = 0, flinch = 0, flicker = 0, twitch = 0;
+  const stageOf = (v) => v < 25 ? "CALM" : v < 55 ? "FOCUSED" : v < 80 ? "HUNGRY" : "LAST STRETCH";
+  function draw() {
+    const now = performance.now();
+    const f = Math.max(0, flinch - now) / 250;
+    drawFighter(ctx, W, H, level / 100, { flinch: f, flicker: flicker > now, twitch, sway: reduce ? 0 : Math.sin(now / 900) * 0.012 });
+    slider.value = Math.round(level); lvlv.textContent = Math.round(level); bar.style.width = level + "%";
+    clock.textContent = Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") + (boost > 1 ? "  TRIAL FINAL" : "");
+    stageName.textContent = stageOf(level);
+  }
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing) { t = Math.min(ROUND, t + dt * 15); level = Math.min(100, level + climbRate(boost) * dt * 15); if (t >= ROUND) playing = false; }
+    if (!reduce && level >= 80 && Math.random() < 0.012) { twitch = (Math.random() - 0.5) * 2; setTimeout(() => (twitch = 0), 110); }
+    draw(); requestAnimationFrame(loop);
+  }
+  const start = (b) => { boost = b; t = 0; level = 0; playing = true; };
+  document.getElementById("play").onclick = () => start(1);
+  document.getElementById("playTrial").onclick = () => start(1.6);
+  const push = (v) => { level = Math.max(0, Math.min(100, level + v * boost)); };
+  document.getElementById("hit").onclick = () => push(HIT);
+  document.getElementById("drop").onclick = () => push(DROP);
+  document.getElementById("clean").onclick = () => { level = Math.max(0, level - CLEAN); flinch = performance.now() + 250; };
+  document.getElementById("slip").onclick = () => { level = Math.max(0, level - SLIP); flinch = performance.now() + 250; };
+  document.getElementById("tell").onclick = () => { flicker = performance.now() + 160; };
+  slider.oninput = () => { playing = false; level = Number(slider.value); };
+  last = performance.now(); requestAnimationFrame(loop);
+})();
+</script>
