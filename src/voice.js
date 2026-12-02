@@ -48,3 +48,10 @@ export function saveVoiceName(storage, name) {
     return false;
   }
 }
+
+// The only lines the app ever says out loud. Everything else is on screen.
+export const SPOKEN = ["Hands up", "Hands up.", "Step back into view"];
+
+export function maySpeak(text) {
+  return SPOKEN.includes(text);
+}

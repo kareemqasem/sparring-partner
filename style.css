@@ -305,8 +305,7 @@ button.quiet,
 button.quiet:hover,
 #tool-buttons button:hover { background: var(--panel-2); }
 
-.pick,
-#callouts {
+.pick {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 12px;
@@ -615,3 +614,23 @@ input[type="checkbox"] { accent-color: var(--red); }
 #session-detail { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14.5px; }
 #session-detail:empty { display: none; }
 #sparring .free-title { margin: 0; }
+
+/* The teaching minute: the quote, large, over the ring. */
+#teaching-card {
+  position: absolute;
+  inset: 8% 6%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 32px;
+  overflow: auto;
+  background: rgba(5, 5, 6, 0.92);
+  border: 1px solid var(--line-bright);
+  border-left: 3px solid var(--red);
+}
+#teaching-card[hidden] { display: none; }
+#teaching-card blockquote { margin: 0; color: var(--text); font-size: clamp(1.3rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.25; }
+#teaching-card cite { align-self: flex-end; color: var(--muted); font-family: var(--mono); font-size: 12px; font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; }
+#teaching-card p { margin: 0; color: var(--text); font-size: clamp(1rem, 2.4vw, 1.3rem); line-height: 1.45; }

@@ -18,7 +18,7 @@ import { createGuardWatcher } from "./guard.js?v=27";
 import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=27";
 import { loadChoices, saveChoices } from "./sparring-setup.js?v=27";
 import { createRonin } from "./ronin.js?v=27";
-import { pickVoice, loadVoiceName, saveVoiceName } from "./voice.js?v=27";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=27";
 import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=27";
 import { contentFor, CIRCLES, RINGS } from "./path-content.js?v=27";
 import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=27";
@@ -46,8 +46,7 @@ const ringCanvas = document.getElementById("ring");
 const ringCtx = ringCanvas.getContext("2d");
 const sparBtn = document.getElementById("spar");
 const scoreEl = document.getElementById("score");
-const voiceBox = document.getElementById("voice");
-const calloutsEl = document.getElementById("callouts");
+const teachingCardEl = document.getElementById("teaching-card");
 const toolsEl = document.getElementById("tools");
 const arenaCanvas = document.getElementById("arena");
 const sparringEl = document.getElementById("sparring");
@@ -108,11 +107,12 @@ const STALL_MS = 1000;
 const MIN_VISIBILITY = 0.5;
 const STANCE = "orthodox";
 
-// Says something out loud, in the browser's own voice. A new line cuts off
-// the previous one so the voice keeps up with fast combinations. `calm` is
-// for full sentences, spoken at normal speed.
+// Says something out loud, in the browser's own voice, but only the few
+// lines voice.js allows ("Hands up", "Step back into view"); everything
+// else is on screen. A new line cuts off the previous one. `calm` is for
+// full sentences, spoken at normal speed.
 function say(text, { calm = false } = {}) {
-  if (!("speechSynthesis" in window)) return;
+  if (!maySpeak(text) || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const words = new SpeechSynthesisUtterance(text);
   words.rate = calm ? 1 : 1.4;
@@ -128,14 +128,6 @@ function say(text, { calm = false } = {}) {
   } else {
     synth.speak(words);
   }
-}
-
-// The welcome, spoken once, on the first button press (browsers do not
-// allow any sound before that).
-function greet() {
-  const hour = new Date().getHours();
-  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
-  say("Good " + part + ", Consigliere. Welcome to the Code of War.", { calm: true });
 }
 
 // Shows the move in large letters over the video for a moment.
@@ -336,7 +328,6 @@ function record(frame, now) {
     setStatus("Good. Hold still...");
     if (now - recording.inPositionSince < IN_POSITION_MS) return;
     recording.start = now + RECORD_COUNTDOWN_MS;
-    say("Ready");
     flash("ready");
     return;
   }
@@ -349,7 +340,6 @@ function record(frame, now) {
   if (!recording.announced) {
     recording.announced = true;
     if (!recording.guided) {
-      say("Go");
       flash("go");
     }
   }
@@ -358,7 +348,6 @@ function record(frame, now) {
     const event = recording.events[recording.nextEvent];
     if (event && elapsed >= event.t) {
       recording.nextEvent += 1;
-      if (event.say) say(event.say);
       if (event.beep) beep();
       flash(event.show);
     }
@@ -395,7 +384,6 @@ function record(frame, now) {
   const name = recording.file;
   const onDone = recording.onDone;
   recording = null;
-  say("Done");
   flash("done");
 
   if (onDone) {
@@ -533,7 +521,7 @@ voicePickEl.addEventListener("change", () => {
   saveVoiceName(storage, voiceName);
   say("Hands up.", { calm: true });
 });
-voiceTestBtn.addEventListener("click", () => say("Hands up. Welcome to the Code of War.", { calm: true }));
+voiceTestBtn.addEventListener("click", () => say("Hands up.", { calm: true }));
 if ("speechSynthesis" in window) window.speechSynthesis.addEventListener("voiceschanged", fillVoicePicker);
 fillVoicePicker();
 let rebuildDetector = () => {};
@@ -984,8 +972,6 @@ function startRound(options = sparringRoundOptions()) {
   sparBtn.textContent = "Stop round";
   pathBeginBtn.disabled = true; // Begin would end this round
   toolsEl.hidden = true;
-  // During a round the sounds do the talking, unless you ask for call-outs.
-  voiceBox.checked = false;
   opponent.setLevel(round.level, round.overrides);
   opponent.start(now, { mode: round.mode, durationMs: lengthMs });
   bell(1);
@@ -1341,7 +1327,22 @@ function beginPath() {
   refreshBar(true);
 }
 
+// The teaching minute: the quote, its source and the teaching, large over
+// the ring. Text comes from the lesson data.
+function showTeachingCard(quote, teaching) {
+  teachingCardEl.replaceChildren();
+  const q = document.createElement("blockquote");
+  q.textContent = "\u201c" + quote.text + "\u201d";
+  const source = document.createElement("cite");
+  source.textContent = quote.source;
+  const body = document.createElement("p");
+  body.textContent = teaching;
+  teachingCardEl.append(q, source, body);
+  teachingCardEl.hidden = false;
+}
+
 function setBar(title, detail = "", quote = null) {
+  teachingCardEl.hidden = true;
   if (pathSession) pathSession.detail = detail;
   sessionBlockEl.textContent = title;
   sessionDetailEl.textContent = detail;
@@ -1368,13 +1369,12 @@ function enterBlock(session, block) {
   if (block.kind === "warmup") {
     setBar(block.title);
     flash("shadowbox");
-    say("Warm up. Shadowbox, hands up.", { calm: true });
     lastHandsUp = -Infinity;
     guardWatcher = createHandsUpWatcher();
   } else if (block.kind === "teaching") {
     const { quote, teaching } = session.content.lesson;
     setBar(block.title, teaching, quote);
-    say(quote.text + " " + teaching, { calm: true });
+    showTeachingCard(quote, teaching);
   } else if (block.kind === "rest") {
     const next = at ? session.blocks[at.index + 1] : null;
     setBar(block.title, next ? "Next: " + next.title : "");
@@ -1548,6 +1548,7 @@ let stoppedNotice = ""; // shown again when the page comes back into view
 function stopSession(session, outcome, { quiet = false } = {}) {
   if (pathSession !== session) return;
   pathSession = null;
+  teachingCardEl.hidden = true;
   session.runner.stop();
   if (round) endRound("quit"); // its onEnd sees the session is over
   opponent.stop();
@@ -1557,7 +1558,6 @@ function stopSession(session, outcome, { quiet = false } = {}) {
   showHome();
   stoppedNotice = "Session stopped. It doesn't count; you can start again today." + (saved ? "" : " " + SAVE_FAILED);
   pathMessageEl.textContent = stoppedNotice;
-  if (outcome === "no-result" && !quiet) say("Lost sight of you. Session stopped.", { calm: true });
 }
 
 // The timeline reached its end: show the result and record it.
@@ -1565,6 +1565,7 @@ function finishSession(session) {
   if (pathSession !== session) return;
   if (round) endRound("time"); // the round's clock may be a frame behind
   pathSession = null;
+  teachingCardEl.hidden = true;
   session.runner.stop();
   opponent.stop();
   guardWatcher = null;
@@ -1575,7 +1576,6 @@ function finishSession(session) {
   let detail = ["Next training day: " + ring + " trial"];
   if (session.kind === "lesson") {
     resultsTitle.textContent = "Lesson complete";
-    say("Lesson complete.", { calm: true });
   } else {
     const result = evaluateTrial(session.content.trial.targets, session.metrics.totals());
     outcome = result.passed ? "passed" : "failed";
@@ -1585,7 +1585,6 @@ function finishSession(session) {
       line.skipped ? "not measured" : line.actual + percent(line.metric) + " / " + line.value + percent(line.metric),
     ]);
     resultsTitle.textContent = "The trial of " + ring;
-    say(result.passed ? "Passed." : "Not yet.", { calm: true });
   }
   const saved = recordSession(session, outcome);
   const quoteLine = (quote) => "\u201c" + quote.text + "\u201d \u2014 " + quote.source;
@@ -1669,7 +1668,6 @@ function run(tracker) {
       const guided = recording && recording.guided;
       // During a guided recording the voice belongs to the call-outs.
       if (!guided) {
-        if (voiceBox.checked) say(move);
         if (!sparring) flash(move);
         showMove(move);
       }
@@ -1738,7 +1736,6 @@ function run(tracker) {
 startBtn.addEventListener("click", async () => {
   startBtn.disabled = true;
   unlockSound();
-  greet();
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus("This browser can't open the camera. The page must be opened over https.", true);
@@ -1764,7 +1761,6 @@ startBtn.addEventListener("click", async () => {
     sparringEl.hidden = false;
     cameraOn = true;
     renderPath();
-    calloutsEl.hidden = false;
     toolsEl.hidden = false;
     flash("ready");
     run(tracker);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickVoice, isMaleVoice, VOICE_KEY, loadVoiceName, saveVoiceName } from "../src/voice.js";
+import { pickVoice, isMaleVoice, maySpeak, SPOKEN, VOICE_KEY, loadVoiceName, saveVoiceName } from "../src/voice.js";
 
 const v = (name, lang = "en-US") => ({ name, lang });
 const VOICES = [
@@ -62,4 +62,10 @@ test("blocked storage never throws", () => {
   assert.equal(saveVoiceName(broken, "Daniel"), false);
   assert.equal(loadVoiceName(null), null);
   assert.equal(saveVoiceName(null, "Daniel"), false);
+});
+
+test("only the two coaching lines are spoken", () => {
+  assert.deepEqual(SPOKEN, ["Hands up", "Hands up.", "Step back into view"]);
+  for (const ok of ["Hands up", "Hands up.", "Step back into view"]) assert.equal(maySpeak(ok), true, ok);
+  for (const no of ["Go", "jab", "Passed.", "Hands up. Welcome to the Code of War."]) assert.equal(maySpeak(no), false, no);
 });
