@@ -154,9 +154,26 @@ test("scaleTarget", () => {
   assert.deepEqual(scaleTarget({ metric: "landed", op: ">=", value: 12, label: "x" }, 1), { metric: "landed", op: ">=", value: 14, label: "x" });
   assert.equal(scaleTarget({ metric: "landed", op: ">=", value: 10 }, 1).value, 11);
   assert.equal(scaleTarget({ metric: "taken", op: "<=", value: 4 }, 1).value, 3);
-  assert.equal(scaleTarget({ metric: "taken", op: "<=", value: 1 }, 3).value, 0);
+  assert.equal(scaleTarget({ metric: "taken", op: "<=", value: 1 }, 3).value, 1);
   assert.equal(scaleTarget({ metric: "accuracy", op: ">=", value: 90 }, 2).value, 95);
   assert.equal(scaleTarget({ metric: "defence", op: ">=", value: 70 }, 0).value, 70);
+});
+
+test("an at-most target never goes below 1", () => {
+  assert.equal(scaleTarget({ metric: "taken", op: "<=", value: 4 }, 15).value, 1);
+  assert.equal(scaleTarget({ metric: "guardDrops", op: "<=", value: 3 }, 40).value, 1);
+});
+
+test("every opponent says what it adds in sparring", () => {
+  const rings = [...CIRCLES.flat(), ...[4, 5].flatMap((c) => RINGS.map((r) => contentFor(c, r)))];
+  for (const r of rings) {
+    for (const o of allOpponents(r)) {
+      assert.equal(typeof o.sparLine, "string", o.id);
+      assert.ok(o.sparLine.trim().length > 0, o.id);
+      if (Object.keys(o.overrides).length === 0) assert.equal(o.sparLine, "Fights at the difficulty you pick.", o.id);
+    }
+  }
+  assert.match(contentFor(4, "earth").trial.opponent.sparLine, /Stepped up 1 more/);
 });
 
 test("scaleOpponent", () => {

@@ -34,23 +34,30 @@ export const QUOTES = [
 const q = (i) => ({ text: QUOTES[i], source: "Sun Tzu" });
 const hard = LEVELS.hard;
 
-const opp = (id, name, description, level, overrides = {}, mode = "spar") =>
-  ({ id, name, description, level, overrides, mode });
+// description: what it is on the Path. sparLine: what it adds on top of the
+// difficulty you pick in free sparring (its overrides only).
+const PICKED = "Fights at the difficulty you pick.";
+const opp = (id, name, description, sparLine, level, overrides = {}, mode = "spar") =>
+  ({ id, name, description, sparLine, level, overrides, mode });
 const withOverrides = (o, extra) => ({ ...o, overrides: { ...o.overrides, ...extra } });
 const drill = (title, instruction, opponent) => ({ title, instruction, opponent });
 const target = (metric, op, value, label) => ({ metric, op, value, label });
 
 const sentinel = opp("sentinel", "The Sentinel",
   "Easy settings: a one-second warning before each punch, head shots only, and a guard that drops by itself now and then.",
+  PICKED,
   "easy");
 const tide = opp("tide", "The Tide",
   "Easy settings in defence mode: it only attacks, and you only defend. Over the round it builds from single head punches, to body shots, to two-punch and then three-punch combinations.",
+  PICKED,
   "easy", {}, "defense");
 const mirror = opp("mirror", "The Mirror",
   "Medium settings: it throws head and body punches. One target is open at a time and it changes, and punching a covered target gets blocked and sometimes answered.",
+  PICKED,
   "medium");
 const bull = opp("bull", "The Bull",
   "Hard settings with a shorter guard time and more combinations: it covers up for less time and follows its counters with a second punch more often.",
+  "Shorter pauses between attacks, and more two-punch replies when you punch into its guard.",
   "hard", {
     guardMinMs: Math.round(hard.guardMinMs * 0.7),
     guardMaxMs: Math.round(hard.guardMaxMs * 0.7),
@@ -58,6 +65,7 @@ const bull = opp("bull", "The Bull",
   });
 const shade = opp("shade", "The Shade",
   "Hard settings with a much shorter warning: its punches arrive after about 0.3 seconds of loading.",
+  "A much shorter warning: its punches arrive after about 0.3 seconds of loading.",
   "hard", { windupMs: 300 });
 
 const earth = {
@@ -195,14 +203,14 @@ const voidRing = {
 const circle1 = [earth, water, fire, wind, voidRing];
 
 // Scaling. A target's value moves up 10% a step (or down 10% for "at most"
-// targets); the 1e-9 keeps 10 * 1.1 from rounding up to 12.
+// targets, never below 1); the 1e-9 keeps 10 * 1.1 from rounding up to 12.
 const PERCENT_METRICS = ["accuracy", "defence"];
 export function scaleTarget(t, steps) {
   if (t.op === ">=") {
     const raw = Math.ceil(t.value * 1.1 ** steps - 1e-9);
     return { ...t, value: PERCENT_METRICS.includes(t.metric) ? Math.min(95, raw) : raw };
   }
-  return { ...t, value: Math.max(0, Math.floor(t.value * 0.9 ** steps + 1e-9)) };
+  return { ...t, value: Math.max(1, Math.floor(t.value * 0.9 ** steps + 1e-9)) };
 }
 
 const TIMINGS = ["windupMs", "guardMinMs", "guardMaxMs", "shiftMinMs", "shiftMaxMs"];
@@ -213,35 +221,45 @@ export function scaleOpponent(o, steps) {
   for (const k of TIMINGS) overrides[k] = Math.max(200, Math.round(base[k] * 0.92 ** steps));
   for (const k of CHANCES) overrides[k] = Math.min(0.9, Math.round((base[k] + 0.05 * steps) * 1000) / 1000);
   let description = o.description;
+  let sparLine = o.sparLine;
   if (steps > 0) {
-    description += o.mode === "defense"
+    const more = o.mode === "defense"
       ? ` Stepped up ${steps} more: its timings are about 8% shorter each step, never under 0.2 seconds.`
       : ` Stepped up ${steps} more: its timings are about 8% shorter each step, never under 0.2 seconds, and its chances of firing back, following with a second punch and going to the body are 5 points higher each step, up to 90%.`;
+    description += more;
+    sparLine += more;
   }
-  return { ...o, description, overrides };
+  return { ...o, description, sparLine, overrides };
 }
 
 // Circle II and III opponents, stepped up from the same ring's opponent before.
 const gatekeeper = opp("gatekeeper", "The Gatekeeper",
   "Easy settings with a shorter warning and less time covered up: its punches arrive after about 0.85 seconds of loading. When you punch into its guard it sometimes fires back with a single punch.",
+  "Its punches arrive after about 0.85 seconds of loading, it covers up for 1.2 to 2.6 seconds at a time, and it fires back at about one in five of your punches into its guard.",
   "easy", { windupMs: 850, guardMinMs: 1200, guardMaxMs: 2600, counterChance: 0.2 });
 const warden = opp("warden", "The Warden",
   "Easy settings with a still shorter warning, about 0.7 seconds, and less time covered up. Some of its punches go to the body, and when you punch into its guard it fires back more often, sometimes with a second punch.",
+  "Its punches arrive after about 0.7 seconds of loading, it covers up for 1 to 2.2 seconds at a time, about one attack in seven goes to the body, and it fires back at about a third of your punches into its guard, a quarter of the time with a second punch.",
   "easy", { windupMs: 700, guardMinMs: 1000, guardMaxMs: 2200, bodyAttackChance: 0.15, counterChance: 0.35, comboChance: 0.25 });
 const undertow = opp("undertow", "The Undertow",
   "Easy settings in defence mode, with a warning of about 0.85 seconds, shorter gaps between attacks and more body shots. It builds over the round from single head punches, to body shots, to two-punch and then three-punch combinations.",
+  "Its punches arrive after about 0.85 seconds of loading. In defence mode it leaves shorter gaps between attacks, and once body shots begin half its punches go to the body.",
   "easy", { windupMs: 850, defenseGap: 0.5, defenseBodyChance: 0.5 }, "defense");
 const riptide = opp("riptide", "The Riptide",
   "Easy settings in defence mode, with a warning of about 0.7 seconds, even shorter gaps between attacks, and once body shots begin they are more often than head shots. It builds over the round from single head punches, to body shots, to two-punch and then three-punch combinations.",
+  "Its punches arrive after about 0.7 seconds of loading. In defence mode it leaves even shorter gaps between attacks, and once body shots begin more of its punches go to the body than the head.",
   "easy", { windupMs: 700, defenseGap: 0.4, defenseBodyChance: 0.6 }, "defense");
 const trap = opp("trap", "The Trap",
   "Medium settings with a shorter warning of about 0.7 seconds and a target that changes faster. It throws more body punches, and punching a covered target gets blocked and answered more often, sometimes with a second punch.",
+  "Its punches arrive after about 0.7 seconds of loading, its open target changes faster, about a third of its attacks go to the body, and it fires back at about two in five of your punches into its guard, sometimes with a second punch.",
   "medium", { windupMs: 700, shiftMinMs: 1100, shiftMaxMs: 1700, bodyAttackChance: 0.3, counterChance: 0.4, comboChance: 0.2 });
 const ambush = opp("ambush", "The Ambush",
   "Medium settings with a warning of about 0.6 seconds and a target that changes quickly. It answers a covered target more than half the time, with a second punch about a third of the time, and sends more punches to the body.",
+  "Its punches arrive after about 0.6 seconds of loading, its open target changes quickly, about a third of its attacks go to the body, and it fires back at more than half your punches into its guard, a third of the time with a second punch.",
   "medium", { windupMs: 600, shiftMinMs: 900, shiftMaxMs: 1500, bodyAttackChance: 0.35, counterChance: 0.55, comboChance: 0.35 });
 const avalanche = opp("avalanche", "The Avalanche",
   "Hard settings with an even shorter guard time and a warning of about 0.45 seconds. It fires back at most punches into its guard and usually follows with a second punch.",
+  "Its punches arrive after about 0.45 seconds of loading, it covers up for only 0.5 to 1.2 seconds at a time, and it fires back at most of your punches into its guard, usually with a second punch.",
   "hard", {
     windupMs: 450,
     guardMinMs: Math.round(hard.guardMinMs * 0.6),
@@ -250,7 +268,8 @@ const avalanche = opp("avalanche", "The Avalanche",
     comboChance: 0.85,
   });
 const storm = opp("storm", "The Storm",
-  "Hard settings with almost no time covered up and a warning of about 0.4 seconds. It fires back at most punches into its guard, nearly always with a second punch, and sends half its attacks to the body.",
+  "Hard settings with half the usual time covered up and a warning of about 0.4 seconds. It fires back at most punches into its guard, nearly always with a second punch, and sends half its attacks to the body.",
+  "Its punches arrive after about 0.4 seconds of loading, it covers up for half the usual time on Hard, it fires back at most of your punches into its guard, nearly always with a second punch, and half its attacks go to the body.",
   "hard", {
     windupMs: 400,
     guardMinMs: Math.round(hard.guardMinMs * 0.5),
@@ -261,9 +280,11 @@ const storm = opp("storm", "The Storm",
   });
 const flicker = opp("flicker", "The Flicker",
   "Hard settings with a shorter warning than The Shade: its punches arrive after about 0.25 seconds of loading.",
+  "Its punches arrive after about 0.25 seconds of loading.",
   "hard", { windupMs: 250 });
 const whisper = opp("whisper", "The Whisper",
   "Hard settings with the shortest warning there is: its punches arrive after about 0.2 seconds of loading. It fires back at more of your blocked punches, follows with a second punch more often, and sends more attacks to the body.",
+  "Its punches arrive after about 0.2 seconds of loading, the shortest warning there is. It fires back at more of your punches into its guard, follows with a second punch more often, and sends half its attacks to the body.",
   "hard", { windupMs: 200, bodyAttackChance: 0.5, counterChance: 0.6, comboChance: 0.6 });
 
 // Trials keep the ring's rounds, moves and target metrics; only the targets
