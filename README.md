@@ -22,6 +22,7 @@ Version 1 goal: one working 3-minute round that scores hits and misses.
 - [x] Calibration: learns your punches and your guard
 - [x] Guard tracking: tells you when your hands drop
 - [x] Free sparring: the Ronin hunts your habits (and names the one it hunted after the round), five arenas, and a Master level
+- [x] The Path: a daily 15-minute lesson or trial through five rings (Earth, Water, Fire, Wind, Void), with progress saved on this device
 - [ ] Test and tune at home
 
 ## Run it
@@ -45,6 +46,10 @@ directly from a folder will not work. Either:
 - `src/ronin.js`: the Ronin: spots your habits and aims the opponent at them
 - `src/arenas.js`: the five arenas, their rules and scenery
 - `src/sparring-setup.js`: remembers your arena, difficulty, length and mode
+- `src/path-content.js`: the Path's circles, rings, lessons, trials and their targets
+- `src/path.js`: saved Path progress and what today's session is
+- `src/runner.js`: plays a session as timed blocks, and pauses a trial when you step out of view
+- `src/metrics.js`: counts a session's numbers and judges a trial
 - `src/skeleton.js`: draws the boxer as an anatomical skeleton over the camera picture
 - `src/session.js`: remembers a round for the replay and picks its highlights
 - `src/replay3d.js`: the 3D replay, drawn with its own small 3D camera onto an ordinary canvas

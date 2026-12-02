@@ -1,6 +1,6 @@
 // The choices made on the free sparring screen, remembered between visits.
 
-import { ARENAS } from "./arenas.js?v=26";
+import { ARENAS } from "./arenas.js?v=27";
 
 export const SPARRING_KEY = "codeOfWar.sparring";
 
@@ -17,7 +17,7 @@ const MINUTES = [1, 2, 3];
 const MODES = ["spar", "defense"];
 
 const VALID = {
-  opponent: (v) => v === "ronin",
+  opponent: (v, unlocked) => v === "ronin" || unlocked.includes(v),
   arena: (v) => ARENAS.some((a) => a.id === v),
   difficulty: (v) => DIFFICULTIES.includes(v),
   minutes: (v) => MINUTES.includes(v),
@@ -25,7 +25,7 @@ const VALID = {
 };
 
 // Each field is checked on its own; a bad one takes its default.
-export function loadChoices(storage) {
+export function loadChoices(storage, unlocked = []) {
   const choices = { ...DEFAULT_CHOICES };
   let saved;
   try {
@@ -35,7 +35,7 @@ export function loadChoices(storage) {
   }
   if (!saved || typeof saved !== "object") return choices;
   for (const key of Object.keys(VALID)) {
-    if (VALID[key](saved[key])) choices[key] = saved[key];
+    if (VALID[key](saved[key], unlocked)) choices[key] = saved[key];
   }
   return choices;
 }

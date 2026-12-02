@@ -78,3 +78,10 @@ test("broken storage", () => {
   assert.equal(saveChoices(throwing, DEFAULT_CHOICES), false);
   assert.equal(saveChoices(null, DEFAULT_CHOICES), false);
 });
+
+test("saved opponent must be unlocked", () => {
+  const storage = memoryStorage({ [SPARRING_KEY]: JSON.stringify({ opponent: "sentinel" }) });
+  assert.equal(loadChoices(storage, []).opponent, "ronin");
+  assert.equal(loadChoices(storage).opponent, "ronin");
+  assert.equal(loadChoices(storage, ["sentinel"]).opponent, "sentinel");
+});

@@ -535,3 +535,83 @@ input[type="checkbox"] { accent-color: var(--red); }
 #difficulty-note { min-height: 2.6em; margin: 8px 0 0; color: var(--muted); font-size: 13.5px; }
 
 #sparring > #spar { width: 100%; }
+
+/* The Path home panel: where you are, today's session, and the way in. */
+#path {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.path-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+#path-map svg { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+#path-map .loop { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 4 5; }
+#path-map .glow { display: none; }
+#path-map .disc { fill: var(--panel-2); stroke: var(--line); stroke-width: 2; }
+#path-map .label { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; fill: var(--dim); }
+#path-map .mark { font-family: var(--mono); font-size: 13px; fill: var(--black); }
+#path-map .ring-node.done .disc { fill: #d9dadd; stroke: #d9dadd; }
+#path-map .ring-node.done .label { fill: var(--muted); }
+#path-map .ring-node.today .disc { fill: var(--panel); stroke: var(--red); stroke-width: 3; }
+#path-map .ring-node.today .glow { display: inline; fill: var(--red); opacity: 0.6; }
+#path-map .ring-node.today .mark { fill: var(--red); font-size: 11px; }
+#path-map .ring-node.today .label { fill: var(--text); }
+#path-title { margin: 6px 0 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
+#path-quote { margin: 0; padding-left: 10px; border-left: 2px solid var(--red); }
+#path-quote[hidden], #path-opponent[hidden] { display: none; }
+#path-quote small { display: block; margin-top: 3px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+#path-opponent { padding: 10px 12px; border: 1px solid var(--line); background: var(--panel-2); }
+#path-opponent b { display: block; font-size: 14px; }
+#path-opponent span { color: var(--muted); font-size: 13px; }
+#path-message { margin: 0; color: var(--muted); }
+#path-message:empty { display: none; }
+#path-begin, #path-calibrate { justify-self: start; }
+#path[hidden], #path-begin[hidden], #path-calibrate[hidden] { display: none; }
+
+/* The bar above the stage during a Path session: where you are in it. */
+#session-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  background: var(--panel);
+}
+#session-bar[hidden] { display: none; }
+#session-bar .session-top {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+#session-clock { color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: 0.06em; }
+#session-clock.paused { color: var(--red); }
+#session-block { grid-column: 1; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+#session-stop { grid-column: 2; grid-row: 2; }
+#session-quote { grid-column: 1 / -1; margin: 0; padding-left: 10px; border-left: 2px solid var(--red); }
+#session-quote[hidden] { display: none; }
+#session-quote small { display: block; margin-top: 3px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+#session-detail { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14.5px; }
+#session-detail:empty { display: none; }
+#sparring .free-title { margin: 0; }

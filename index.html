@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Code of War</title>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
   <main>
@@ -12,6 +12,14 @@
       <h1>The Code of War</h1>
       <p id="status">Press start, allow the camera, then step back until your upper body is in view.</p>
     </header>
+
+    <section id="session-bar" hidden>
+      <div class="session-top"><span id="session-kind">EARTH · LESSON</span><span id="session-clock">0:00</span></div>
+      <p id="session-block"></p>
+      <blockquote id="session-quote" hidden></blockquote>
+      <p id="session-detail"></p>
+      <button id="session-stop" type="button" class="quiet">Stop session</button>
+    </section>
 
     <div id="stage">
       <canvas id="arena"></canvas>
@@ -54,17 +62,59 @@
 
     <div id="controls">
       <button id="start" type="button">Start camera</button>
+      <section id="path">
+        <div class="path-top"><span id="path-circle">Circle I</span><span id="path-days">Training day 1 of 10</span></div>
+        <div id="path-map">
+          <svg viewBox="0 0 320 250" role="img" aria-label="The five rings of the Path">
+            <defs><filter id="path-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+            <polyline class="loop" points="160,34 262,108 223,222 97,222 58,108 160,34"/>
+              <g class="ring-node" data-ring="earth">
+                <circle class="glow" cx="160" cy="34" r="26" filter="url(#path-glow)"/>
+                <circle class="disc" cx="160" cy="34" r="22"/>
+                <text class="mark" x="160" y="39" text-anchor="middle"></text>
+                <text class="label" x="160" y="72" text-anchor="middle">EARTH</text>
+              </g>
+              <g class="ring-node" data-ring="water">
+                <circle class="glow" cx="262" cy="108" r="26" filter="url(#path-glow)"/>
+                <circle class="disc" cx="262" cy="108" r="22"/>
+                <text class="mark" x="262" y="113" text-anchor="middle"></text>
+                <text class="label" x="262" y="146" text-anchor="middle">WATER</text>
+              </g>
+              <g class="ring-node" data-ring="fire">
+                <circle class="glow" cx="223" cy="222" r="26" filter="url(#path-glow)"/>
+                <circle class="disc" cx="223" cy="222" r="22"/>
+                <text class="mark" x="223" y="227" text-anchor="middle"></text>
+                <text class="label" x="223" y="186" text-anchor="middle">FIRE</text>
+              </g>
+              <g class="ring-node" data-ring="wind">
+                <circle class="glow" cx="97" cy="222" r="26" filter="url(#path-glow)"/>
+                <circle class="disc" cx="97" cy="222" r="22"/>
+                <text class="mark" x="97" y="227" text-anchor="middle"></text>
+                <text class="label" x="97" y="186" text-anchor="middle">WIND</text>
+              </g>
+              <g class="ring-node" data-ring="void">
+                <circle class="glow" cx="58" cy="108" r="26" filter="url(#path-glow)"/>
+                <circle class="disc" cx="58" cy="108" r="22"/>
+                <text class="mark" x="58" y="113" text-anchor="middle"></text>
+                <text class="label" x="58" y="146" text-anchor="middle">VOID</text>
+              </g>
+          </svg>
+        </div>
+        <div>
+          <div class="path-top"><span id="path-today">Today</span><span>15 min</span></div>
+          <p id="path-title"></p>
+        </div>
+        <blockquote id="path-quote"></blockquote>
+        <div id="path-opponent"></div>
+        <p id="path-message"></p>
+        <button id="path-begin" type="button" hidden>Begin lesson</button>
+        <button id="path-calibrate" type="button" class="quiet" hidden>Calibrate</button>
+      </section>
       <section id="sparring" hidden>
+        <h2 class="free-title">Free sparring</h2>
         <div class="group">
           <h2>Opponent</h2>
-          <div id="roster">
-            <button type="button" class="opp on" aria-pressed="true"><span class="face"></span><span><b>The Ronin</b><span>Hunts your habits</span></span></button>
-        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Sentinel</b><span>Beat Earth to unlock</span></span></div>
-        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Tide</b><span>Beat Water to unlock</span></span></div>
-        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Mirror</b><span>Beat Fire to unlock</span></span></div>
-        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Bull</b><span>Beat Wind to unlock</span></span></div>
-        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Shade</b><span>Beat Void to unlock</span></span></div>
-          </div>
+          <div id="roster"></div>
         </div>
         <div class="group">
           <h2>Arena</h2>
@@ -106,14 +156,15 @@
         <button id="punches" type="button">Punch recording (65 seconds)</button>
         <button id="guided" type="button">Guided recording (75 seconds)</button>
         <button id="record" type="button">Free recording (15 seconds)</button>
+        <button id="reset-path" type="button">Reset the Path</button>
       </div>
     </details>
 
     <p id="moves" aria-live="off"></p>
     <p id="debug"></p>
-    <p id="version">Version 26</p>
+    <p id="version">Version 27</p>
   </main>
 
-  <script type="module" src="src/main.js?v=26"></script>
+  <script type="module" src="src/main.js?v=27"></script>
 </body>
 </html>
