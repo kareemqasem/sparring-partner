@@ -5,25 +5,27 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=28";
-import { createMoveDetector } from "./moves.js?v=28";
-import { createOpponent, LEVELS } from "./opponent.js?v=28";
-import { drawOpponent } from "./ring.js?v=28";
-import { createSession, pickHighlights } from "./session.js?v=28";
-import { createReplay, highlightPlan } from "./replay3d.js?v=28";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=28";
-import { guidedPlan } from "./drill-plan.js?v=28";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=28";
-import { createGuardWatcher } from "./guard.js?v=28";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=28";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=28";
-import { createRonin } from "./ronin.js?v=28";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=28";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=28";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=28";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=28";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=28";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=28";
+import { createTracker } from "./pose.js?v=29";
+import { createMoveDetector } from "./moves.js?v=29";
+import { createOpponent, LEVELS } from "./opponent.js?v=29";
+import { drawOpponent } from "./ring.js?v=29";
+import { createSession, pickHighlights } from "./session.js?v=29";
+import { createReplay, highlightPlan } from "./replay3d.js?v=29";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=29";
+import { guidedPlan } from "./drill-plan.js?v=29";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=29";
+import { createGuardWatcher } from "./guard.js?v=29";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=29";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=29";
+import { createRonin } from "./ronin.js?v=29";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=29";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=29";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=29";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=29";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=29";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=29";
+import { createRattle, strengthFor } from "./rattle.js?v=29";
+import { createComposure } from "./composure.js?v=29";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -62,6 +64,7 @@ const resultsEl = document.getElementById("results");
 const resultsTitle = document.getElementById("results-title");
 const resultsDetail = document.getElementById("results-detail");
 const resultsList = document.getElementById("results-list");
+const resultsComposureEl = document.getElementById("results-composure");
 const habitEl = document.getElementById("habit");
 const habitTitle = document.getElementById("habit-title");
 const habitText = document.getElementById("habit-text");
@@ -680,6 +683,7 @@ function showCalibrationReport(done, saved, guardSeen = true) {
     (saved ? "Saved on this device." : "Couldn't save on this device. It will apply until you close the page.") +
     (guardSeen ? "" : " Couldn't see your guard clearly. Recalibrate to turn on guard tracking.");
   replayOpenBtn.hidden = true;
+  showComposure([]);
   resultsList.innerHTML = "";
   for (const { move } of CALIBRATION_DRILL.blocks) {
     const score = done.scores?.[move] ?? { hit: 0, total: 0 };
@@ -705,11 +709,88 @@ let hitTimer = null;
 let recorder = null;
 let lastSession = null;
 
+// The rattle face: how rattled the opponent looks (round.rattle) and how well
+// you kept your composure (round.composure), fed by the fight's events. Both
+// run on the round's own clock, so a paused Path round doesn't rattle him further.
+const FLINCH_MS = 250;   // the head jerks back when he loses ground
+const FLICKER_MS = 160;  // the eyes flicker as he winds up (not in a silent arena)
+const TWITCH_MS = 120;   // a brief twitch, now and then, in the last stretch
+const TWITCH_LEVEL = 80;
+const reducedMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+// The time on a round's own clock: `now` less the stretches it was paused.
+function roundTime(r, now) {
+  const at = r.pausedAt ?? now;
+  return at - r.pauses.reduce((sum, [from, to]) => sum + (to - from), 0);
+}
+
+function feedRattle(event) {
+  if (!round?.rattle || round.pausedAt !== null) return;
+  const now = performance.now();
+  const t = roundTime(round, now);
+  const { rattle, composure } = round;
+  if (event.type === "windup") {
+    if (!round.arena?.silentWindup) round.flickerUntil = now + FLICKER_MS;
+  } else if (event.type === "strike") {
+    if (event.result === "hit") {
+      rattle.onHit(t);
+    } else {
+      rattle.onAvoided(t);
+      round.pulledAt = now;
+    }
+  } else if (event.type === "landed") {
+    rattle.onPunch(t);
+    rattle.onLanded(t);
+    round.pulledAt = now;
+    composure.punch(t);
+  } else if (event.type === "blocked") {
+    rattle.onPunch(t);
+    composure.punch(t);
+  }
+}
+
+// What drawOpponent needs for the face this frame. Outside a round: calm.
+function faceView(now) {
+  const r = round;
+  if (!r?.rattle) return { level: 0, flinch: 0, flicker: false, twitch: 0 };
+  const t = roundTime(r, now);
+  const level = r.rattle.level(t);
+  const flinch = r.rattle.flinching(t) ? Math.max(0, 1 - (now - r.pulledAt) / FLINCH_MS) : 0;
+  let twitch = 0;
+  if (level >= TWITCH_LEVEL && !reducedMotion?.matches) {
+    if (now >= r.twitch.next) {
+      r.twitch = { from: now, amount: (Math.random() - 0.5) * 0.1, next: now + 2000 + Math.random() * 3000 };
+    }
+    if (now - r.twitch.from < TWITCH_MS) twitch = r.twitch.amount;
+  }
+  return { level, flinch, flicker: now < r.flickerUntil, twitch };
+}
+
+// The composure line for a finished round, or "" (no rattle, or too short).
+function composureLine(r, endedAt) {
+  if (!r.rattle) return "";
+  r.rattle.level(endedAt); // settles the clock, so peak() counts up to the bell
+  const { score, line } = r.composure.result(endedAt, r.rattle.peak());
+  return score === null ? line : "Composure " + score + " / 100 · " + line;
+}
+
+// The composure lines under the round's numbers (none: hidden).
+function showComposure(lines) {
+  resultsComposureEl.replaceChildren();
+  for (const line of lines) {
+    const p = document.createElement("p");
+    p.textContent = line;
+    resultsComposureEl.append(p);
+  }
+  resultsComposureEl.hidden = lines.length === 0;
+}
+
 const opponent = createOpponent({
   onEvent(event) {
     if (round && recorder) recorder.event(performance.now() - round.startedAt, event);
     if (ronin) ronin.onOpponentEvent(event);
     if (round?.counted) pathSession?.metrics.event(event);
+    feedRattle(event);
     if (event.type === "windup") {
       // Warning: a punch is coming. A low tone means it is going to the body.
       if (!round?.silent) tone(event.target === "body" ? 260 : 520, 0.18, "square", 0.25);
@@ -988,6 +1069,7 @@ function sparringRoundOptions() {
     silent: arena.silentWindup,
     ronin: !pathOpponent,
     opponentName: pathOpponent ? pathOpponent.name : null,
+    rattle: { ...strengthFor({ difficulty: choices.difficulty, arena }), boost: 1 },
   };
 }
 
@@ -999,6 +1081,11 @@ function createHandsUpWatcher() {
     guard: profile.guard,
     stance: STANCE,
     onEvent(event) {
+      if (event.type === "guard down" && round?.rattle && round.pausedAt === null) {
+        const t = roundTime(round, event.time);
+        round.rattle.onGuardDown(t);
+        round.composure.guardDown(t);
+      }
       if (ronin) {
         const aim = ronin.onGuardEvent(event);
         if (aim) opponent.aim(aim, event.time);
@@ -1012,15 +1099,16 @@ function createHandsUpWatcher() {
   });
 }
 
-// options: { mode, level, overrides, lengthMs, arena, silent, ronin, label, onEnd }
-//   onEnd(why, score, guardSummary, rows): called instead of showing the results panel.
+// options: { mode, level, overrides, lengthMs, arena, silent, ronin, label, onEnd, rattle }
+//   onEnd(why, score, guardSummary, rows, composure): called instead of showing the results panel.
+//   rattle: { start, end, boost }: the face's strength this round (none: a calm face).
 //   scored: its guard summary counts toward a trial (Path only).
 //   counted: the opponent's events go to the Path session's metrics.
 function startRound(options = sparringRoundOptions()) {
   const {
     mode, level, overrides = {}, lengthMs, arena,
     silent = false, ronin: withRonin = false, label = null, opponentName = null, onEnd = null,
-    scored = false, counted = false,
+    scored = false, counted = false, rattle = null,
   } = options;
   unlockSound();
   const now = performance.now();
@@ -1042,6 +1130,13 @@ function startRound(options = sparringRoundOptions()) {
     pauses: [],
     lastSecond: null,
     thrown: 0, // punches thrown at the opponent, landed or blocked
+    rattle: rattle
+      ? createRattle({ start: rattle.start, end: rattle.end, lengthMs, startedAt: now, boost: rattle.boost ?? 1 })
+      : null,
+    composure: rattle ? createComposure({ startedAt: now, lengthMs }) : null,
+    pulledAt: -Infinity,     // when he last lost ground (the flinch)
+    flickerUntil: -Infinity, // his eyes flicker until then
+    twitch: { from: -Infinity, amount: 0, next: now + 2000 },
   };
   // The 3D replay is only offered after free sparring.
   recorder = onEnd
@@ -1139,6 +1234,7 @@ function endRound(why) {
   const until = finished.pausedAt ?? Math.min(performance.now(), finished.endsAt);
   const pausedMs = finished.pauses.reduce((sum, [from, to]) => sum + (to - from), 0);
   const lasted = until - finished.startedAt - pausedMs;
+  const composure = composureLine(finished, finished.startedAt + lasted);
   const s = opponent.score();
   opponent.stop();
   if (recorder && why !== "quit") lastSession = recorder.finish(s, lasted);
@@ -1159,7 +1255,7 @@ function endRound(why) {
   if (finished.onEnd) {
     if (why !== "quit") bell(3);
     const g = watcher ? roundGuardSummary(watcher, finished, until) : null;
-    finished.onEnd(why, s, g, roundRows(finished, s, lasted, g));
+    finished.onEnd(why, s, g, roundRows(finished, s, lasted, g), composure);
     return;
   }
 
@@ -1183,6 +1279,7 @@ function endRound(why) {
     (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + (finished.opponentName ? finished.opponentName + " / " : "") + finished.arena.name + " / " +
     DIFFICULTY_NAMES[finished.level] + " / " + clockText(finished.lengthMs) + (why === "stopped" ? " / too many hits" : "");
   showRows(rows);
+  showComposure(composure ? [composure] : []);
   showHabit(habits, !!watcher);
   resultsEl.hidden = false;
 }
@@ -1404,6 +1501,7 @@ function beginPath() {
     runner: null,
     tracking: null,   // the tracking guard, during a trial's scored rounds
     lastRows: [],     // the last round's numbers, for the lesson result
+    composure: [],    // each round's composure line, for the result screen
     skipFrom: null,   // a round stopped early: skip its block on the next frame
     note: "",
     detail: "",        // the bar's line for the current block
@@ -1506,7 +1604,12 @@ function enterBlock(session, block) {
       label: block.title,
       scored: !!block.scored,
       counted: block.kind === "round",
-      onEnd: (why, score, guard, rows) => pathRoundEnded(session, block, why, guard, rows),
+      // Path fights use the ring's strength; a trial's final round pushes 60% harder.
+      rattle: {
+        ...strengthFor({ ring: session.ring }),
+        boost: session.kind === "trial" && block.kind === "round" && block.roundIndex === session.content.trial.rounds - 1 ? 1.6 : 1,
+      },
+      onEnd: (why, score, guard, rows, composure) => pathRoundEnded(session, block, why, guard, rows, composure),
     });
   }
   refreshBar(true);
@@ -1519,13 +1622,17 @@ function drillInstruction(session, at) {
   return session.content.lesson.drills[n]?.instruction ?? "";
 }
 
-function pathRoundEnded(session, block, why, guard, rows) {
+function pathRoundEnded(session, block, why, guard, rows, composure) {
   if (pathSession !== session) return; // the session is already over
   if (why === "quit") {
     stopSession(session, "abandoned");
     return;
   }
   session.lastRows = rows;
+  // Shown with the session's result; never part of a trial's judging.
+  if (block.kind === "round" && composure) {
+    session.composure.push(block.roundIndex !== undefined ? "Round " + (block.roundIndex + 1) + " \u00b7 " + composure : composure);
+  }
   if (block.scored) session.metrics.guard(guard);
   // Stopped at five hits in Defense: go straight on to the next block. This
   // happens inside the opponent's own update, so it waits for the next frame.
@@ -1714,6 +1821,7 @@ function finishSession(session) {
     resultsDetail.append(line);
   });
   showRows(rows);
+  showComposure(session.composure);
   resultsEl.hidden = false;
   renderPath();
 }
@@ -1762,7 +1870,7 @@ function drawRing(now) {
     ringCanvas.width = width;
     ringCanvas.height = height;
   }
-  drawOpponent(ringCtx, width, height, opponent.view(now), now);
+  drawOpponent(ringCtx, width, height, { ...opponent.view(now), face: faceView(now) }, now);
 }
 
 function run(tracker) {

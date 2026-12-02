@@ -281,6 +281,8 @@ function drawFace(ctx, R, f, flicker) {
   // Cracks.
   if (f.cracks > 0) {
     ctx.lineWidth = Math.max(1, R * 0.025);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     for (const c of CRACKS) {
       const show = ss(c.from, c.to, f.cracks);
       if (show <= 0) continue;
