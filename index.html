@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Code of War</title>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <main>
@@ -14,6 +14,7 @@
     </header>
 
     <div id="stage">
+      <canvas id="arena"></canvas>
       <canvas id="ring"></canvas>
       <div id="you">
         <video id="camera" playsinline muted></video>
@@ -26,6 +27,12 @@
         <h2 id="results-title">Round over</h2>
         <p id="results-detail"></p>
         <dl id="results-list"></dl>
+        <div id="habit" hidden>
+          <h3 id="habit-title">The habit it hunted</h3>
+          <p id="habit-text"></p>
+          <p id="habit-advice"></p>
+          <p id="habit-calibrate" hidden>Calibrate so the Ronin can read your guard too.</p>
+        </div>
         <div id="results-buttons">
           <button id="replay-open" type="button">3D replay</button>
           <button id="again" type="button" class="quiet">Go again</button>
@@ -47,27 +54,38 @@
 
     <div id="controls">
       <button id="start" type="button">Start camera</button>
-      <label class="pick" id="mode-label" hidden>Mode
-        <select id="mode">
-          <option value="spar">Sparring</option>
-          <option value="defense">Defense</option>
-        </select>
-      </label>
-      <label class="pick" id="level-label" hidden>Level
-        <select id="level">
-          <option value="easy">Easy</option>
-          <option value="medium">Medium</option>
-          <option value="hard">Hard</option>
-        </select>
-      </label>
-      <label class="pick" id="length-label" hidden>Round
-        <select id="length">
-          <option value="1">1 minute</option>
-          <option value="2">2 minutes</option>
-          <option value="3" selected>3 minutes</option>
-        </select>
-      </label>
-      <button id="spar" type="button" hidden>Start round</button>
+      <section id="sparring" hidden>
+        <div class="group">
+          <h2>Opponent</h2>
+          <div id="roster">
+            <button type="button" class="opp on" aria-pressed="true"><span class="face"></span><span><b>The Ronin</b><span>Hunts your habits</span></span></button>
+        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Sentinel</b><span>Beat Earth to unlock</span></span></div>
+        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Tide</b><span>Beat Water to unlock</span></span></div>
+        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Mirror</b><span>Beat Fire to unlock</span></span></div>
+        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Bull</b><span>Beat Wind to unlock</span></span></div>
+        <div class="opp locked" aria-disabled="true"><span class="face"></span><span><b>The Shade</b><span>Beat Void to unlock</span></span></div>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Arena</h2>
+          <div id="arena-thumbs"></div>
+          <div id="arena-rules"></div>
+        </div>
+        <div class="group">
+          <h2>Difficulty</h2>
+          <div class="chips" id="difficulty"></div>
+          <p id="difficulty-note"></p>
+        </div>
+        <div class="group">
+          <h2>Round</h2>
+          <div class="chips" id="minutes"></div>
+        </div>
+        <div class="group">
+          <h2>Mode</h2>
+          <div class="chips" id="mode"></div>
+        </div>
+        <button id="spar" type="button">Start sparring</button>
+      </section>
       <button id="calibrate" type="button" class="quiet" hidden>Calibrate</button>
       <label id="callouts" hidden><input id="voice" type="checkbox" checked> Call out my moves</label>
       <span id="readout"></span>
@@ -86,9 +104,9 @@
 
     <p id="moves" aria-live="off"></p>
     <p id="debug"></p>
-    <p id="version">Version 24</p>
+    <p id="version">Version 25</p>
   </main>
 
-  <script type="module" src="src/main.js?v=24"></script>
+  <script type="module" src="src/main.js?v=25"></script>
 </body>
 </html>

@@ -5,16 +5,19 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=24";
-import { createMoveDetector } from "./moves.js?v=24";
-import { createOpponent } from "./opponent.js?v=24";
-import { drawOpponent } from "./ring.js?v=24";
-import { createSession, pickHighlights } from "./session.js?v=24";
-import { createReplay, highlightPlan } from "./replay3d.js?v=24";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=24";
-import { guidedPlan } from "./drill-plan.js?v=24";
-import { loadProfile, saveProfile } from "./profile.js?v=24";
-import { createGuardWatcher } from "./guard.js?v=24";
+import { createTracker } from "./pose.js?v=25";
+import { createMoveDetector } from "./moves.js?v=25";
+import { createOpponent, LEVELS } from "./opponent.js?v=25";
+import { drawOpponent } from "./ring.js?v=25";
+import { createSession, pickHighlights } from "./session.js?v=25";
+import { createReplay, highlightPlan } from "./replay3d.js?v=25";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=25";
+import { guidedPlan } from "./drill-plan.js?v=25";
+import { loadProfile, saveProfile } from "./profile.js?v=25";
+import { createGuardWatcher } from "./guard.js?v=25";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=25";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=25";
+import { createRonin } from "./ronin.js?v=25";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -41,16 +44,23 @@ const scoreEl = document.getElementById("score");
 const voiceBox = document.getElementById("voice");
 const calloutsEl = document.getElementById("callouts");
 const toolsEl = document.getElementById("tools");
-const levelEl = document.getElementById("level");
-const levelLabel = document.getElementById("level-label");
+const arenaCanvas = document.getElementById("arena");
+const sparringEl = document.getElementById("sparring");
+const arenaThumbsEl = document.getElementById("arena-thumbs");
+const arenaRulesEl = document.getElementById("arena-rules");
+const difficultyEl = document.getElementById("difficulty");
+const difficultyNoteEl = document.getElementById("difficulty-note");
+const minutesEl = document.getElementById("minutes");
 const modeEl = document.getElementById("mode");
-const modeLabel = document.getElementById("mode-label");
-const lengthEl = document.getElementById("length");
-const lengthLabel = document.getElementById("length-label");
 const resultsEl = document.getElementById("results");
 const resultsTitle = document.getElementById("results-title");
 const resultsDetail = document.getElementById("results-detail");
 const resultsList = document.getElementById("results-list");
+const habitEl = document.getElementById("habit");
+const habitTitle = document.getElementById("habit-title");
+const habitText = document.getElementById("habit-text");
+const habitAdvice = document.getElementById("habit-advice");
+const habitCalibrate = document.getElementById("habit-calibrate");
 const againBtn = document.getElementById("again");
 const closeResultsBtn = document.getElementById("close-results");
 const replayEl = document.getElementById("replay");
@@ -427,6 +437,7 @@ function startCalibration() {
 
 function showCalibrationReport(done, saved, guardSeen = true) {
   resultsMode = "calibration";
+  habitEl.hidden = true;
   againBtn.textContent = "Recalibrate";
   resultsTitle.textContent = "Calibration";
   resultsDetail.textContent =
@@ -461,9 +472,10 @@ let lastSession = null;
 const opponent = createOpponent({
   onEvent(event) {
     if (round && recorder) recorder.event(performance.now() - round.startedAt, event);
+    if (ronin) ronin.onOpponentEvent(event);
     if (event.type === "windup") {
       // Warning: a punch is coming. A low tone means it is going to the body.
-      tone(event.target === "body" ? 260 : 520, 0.18, "square", 0.25);
+      if (!round?.arena.silentWindup) tone(event.target === "body" ? 260 : 520, 0.18, "square", 0.25);
     } else if (event.type === "open") {
       tone(1320, 0.12);                // its guard is down: hit it
     } else if (event.type === "recover") {
@@ -496,7 +508,7 @@ const opponent = createOpponent({
 });
 
 // The round: its clock, bell and results.
-let round = null; // { mode, level, lengthMs, startedAt, endsAt, lastSecond }
+let round = null; // { mode, level, arena, lengthMs, startedAt, endsAt, lastSecond }
 
 const clockText = (ms) => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -526,21 +538,127 @@ function showScore() {
 
 // The guard watcher exists only during a round, and only with a calibrated guard.
 let guardWatcher = null;
+// The Ronin hunts your habits during a round.
+let ronin = null;
+const RONIN_PUNCHES = new Set(["jab", "cross", "left hook", "right hook", "chest shot", "liver shot", "side shot"]);
+const HABIT_NAMES = {
+  "other hand down": "Other hand down while punching",
+  "guard down": "Guard down",
+  "slow return": "Slow hands back",
+  tired: "Tiring late in the round",
+};
 let lastHandsUp = -Infinity;
 const HANDS_UP_GAP_MS = 4000;
 
 const MAX_HITS = 5; // matches the opponent's maxHits for defense mode
 
+// The sparring setup: what you fight, where, how hard, for how long.
+const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard", master: "Master" };
+const DIFFICULTY_NOTES = {
+  easy: "A full second of warning, one punch at a time. It hunts your habits now and then.",
+  medium: "Technical: one target open at a time, some counters. It hunts your habits half the time.",
+  hard: "Half-second warnings, body shots, counters and combinations. It hunts your habits every time.",
+  master: "Hard, faster still, and it never stops going after your weakest habit.",
+};
+const MODE_NAMES = { spar: "Sparring", defense: "Defense" };
+
+let choices = loadChoices(storage);
+
+function remember() {
+  if (storage) saveChoices(storage, choices);
+  showSetup();
+}
+
+function fillChips(el, items, current, key) {
+  el.replaceChildren();
+  for (const [value, label] of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.classList.toggle("on", value === current);
+    b.setAttribute("aria-pressed", String(value === current));
+    b.addEventListener("click", () => {
+      choices[key] = value;
+      remember();
+    });
+    el.append(b);
+  }
+}
+
+// The arena thumbnails are drawn once, here.
+for (const a of ARENAS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = a.id;
+  const c = document.createElement("canvas");
+  c.width = 160;
+  c.height = 90;
+  drawArena(c.getContext("2d"), a.id, 160, 90);
+  const name = document.createElement("span");
+  name.textContent = a.name;
+  b.append(c, name);
+  b.addEventListener("click", () => {
+    choices.arena = a.id;
+    remember();
+  });
+  arenaThumbsEl.append(b);
+}
+
+function showSetup() {
+  const arena = arenaById(choices.arena);
+  for (const b of arenaThumbsEl.children) {
+    const on = b.dataset.id === arena.id;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  arenaRulesEl.replaceChildren();
+  for (const rule of arena.rules) {
+    const row = document.createElement("div");
+    const mark = document.createElement("i");
+    mark.textContent = "\u25b8";
+    const text = document.createElement("span");
+    text.textContent = rule;
+    row.append(mark, text);
+    arenaRulesEl.append(row);
+  }
+  fillChips(difficultyEl, Object.entries(DIFFICULTY_NAMES), choices.difficulty, "difficulty");
+  difficultyNoteEl.textContent = DIFFICULTY_NOTES[choices.difficulty];
+  fillChips(minutesEl, [1, 2, 3].map((m) => [m, m + " min"]), choices.minutes, "minutes");
+  fillChips(modeEl, Object.entries(MODE_NAMES), choices.mode, "mode");
+  sparBtn.textContent = round
+    ? "Stop round"
+    : "Start sparring \u00b7 " + arena.name + " \u00b7 " + DIFFICULTY_NAMES[choices.difficulty] + " \u00b7 " + choices.minutes + " min";
+}
+showSetup();
+
+// The arena is painted at the stage's real pixel size, so it stays sharp.
+let shownArena = null;
+function drawArenaBehind() {
+  if (round) shownArena = round.arena.id;
+  if (!shownArena) return;
+  const box = stageEl.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.round(box.width * dpr));
+  const height = Math.max(1, Math.round(box.height * dpr));
+  arenaCanvas.width = width;
+  arenaCanvas.height = height;
+  drawArena(arenaCanvas.getContext("2d"), shownArena, width, height);
+}
+window.addEventListener("resize", drawArenaBehind);
+
 function startRound() {
   unlockSound();
   const now = performance.now();
-  const lengthMs = Number(lengthEl.value) * 60000;
+  const lengthMs = choices.minutes * 60000;
+  const arena = arenaById(choices.arena);
   round = {
-    mode: modeEl.value,
-    level: levelEl.value,
+    mode: choices.mode,
+    level: choices.difficulty,
+    arena,
     lengthMs,
     startedAt: now,
     endsAt: now + lengthMs,
+    overrides: { ...fightOverrides(choices.difficulty, arena.id), wiseAfter: 1 },
     lastSecond: null,
     thrown: 0, // punches thrown at the opponent, landed or blocked
   };
@@ -552,11 +670,21 @@ function startRound() {
   });
   closeReplay();
   lastHandsUp = -Infinity;
+  ronin = createRonin({
+    difficulty: round.level,
+    startedAt: round.startedAt,
+    endsAt: round.endsAt,
+    counters: ({ ...LEVELS[round.level], ...round.overrides }).counterChance > 0,
+  });
   guardWatcher = profile?.guard
     ? createGuardWatcher({
         guard: profile.guard,
         stance: STANCE,
         onEvent(event) {
+          if (ronin) {
+            const aim = ronin.onGuardEvent(event);
+            if (aim) opponent.aim(aim, event.time);
+          }
           if (event.type !== "guard down" && event.type !== "other hand down") return;
           if (!round || event.time - lastHandsUp < HANDS_UP_GAP_MS) return;
           lastHandsUp = event.time;
@@ -567,14 +695,15 @@ function startRound() {
     : null;
   sparring = true;
   resultsEl.hidden = true;
-  for (const el of [levelEl, modeEl, lengthEl]) el.disabled = true;
+  sparringEl.classList.add("in-round");
   stageEl.classList.add("sparring");
+  drawArenaBehind();
   scoreEl.hidden = false;
   sparBtn.textContent = "Stop round";
   toolsEl.hidden = true;
   // During a round the sounds do the talking, unless you ask for call-outs.
   voiceBox.checked = false;
-  opponent.setLevel(round.level);
+  opponent.setLevel(round.level, round.overrides);
   opponent.start(now, { mode: round.mode, durationMs: lengthMs });
   bell(1);
   flash(round.mode === "defense" ? "defend" : "fight");
@@ -592,16 +721,19 @@ function endRound(why) {
   recorder = null;
   const watcher = guardWatcher;
   guardWatcher = null;
+  const habits = ronin ? ronin.summary() : null;
+  ronin = null;
   round = null;
   sparring = false;
-  for (const el of [levelEl, modeEl, lengthEl]) el.disabled = false;
+  sparringEl.classList.remove("in-round");
   stageEl.classList.remove("hit");
   scoreEl.hidden = true;
-  sparBtn.textContent = "Start round";
+  showSetup();
   toolsEl.hidden = false;
 
   if (why === "quit") {
     stageEl.classList.remove("sparring");
+    habitEl.hidden = true;
     return;
   }
 
@@ -632,8 +764,8 @@ function endRound(why) {
   againBtn.textContent = "Go again";
   resultsTitle.textContent = why === "stopped" ? "Round stopped" : "Round over";
   resultsDetail.textContent =
-    (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + finished.level + " / " +
-    clockText(finished.lengthMs) + (why === "stopped" ? " / too many hits" : "");
+    (finished.mode === "defense" ? "Defense" : "Sparring") + " / " + finished.arena.name + " / " +
+    DIFFICULTY_NAMES[finished.level] + " / " + clockText(finished.lengthMs) + (why === "stopped" ? " / too many hits" : "");
   resultsList.innerHTML = "";
   for (const [label, value] of rows) {
     const row = document.createElement("div");
@@ -644,7 +776,27 @@ function endRound(why) {
     row.append(dt, dd);
     resultsList.append(row);
   }
+  showHabit(habits, !!watcher);
   resultsEl.hidden = false;
+}
+
+// The card that says which habit the Ronin hunted.
+function showHabit(habits, hasGuard) {
+  if (!habits) {
+    habitEl.hidden = true;
+    return;
+  }
+  const top = habits.top;
+  habitTitle.textContent = top ? "The habit it hunted" : "The Ronin";
+  habitText.textContent = top
+    ? (HABIT_NAMES[top.habit] ?? top.habit) + ": hunted " + top.hunted + (top.hunted === 1 ? " time, " : " times, ") + top.punished + " landed."
+    : hasGuard
+      ? "Clean guard. The Ronin found nothing to hunt."
+      : "The Ronin found nothing to hunt.";
+  habitAdvice.textContent = top ? top.advice : "";
+  habitAdvice.hidden = !top;
+  habitCalibrate.hidden = hasGuard;
+  habitEl.hidden = false;
 }
 
 // Keeps the clock moving and rings the bell when time is up.
@@ -654,6 +806,17 @@ function tickRound(now) {
   if (left <= 0) {
     endRound("time");
     return;
+  }
+  if (ronin) {
+    const t = ronin.tick(now);
+    if (t) {
+      const merged = { ...LEVELS[round.level], ...round.overrides };
+      opponent.setLevel(round.level, {
+        ...round.overrides,
+        guardMinMs: Math.max(200, Math.round(merged.guardMinMs * t.pressure)),
+        guardMaxMs: Math.max(200, Math.round(merged.guardMaxMs * t.pressure)),
+      });
+    }
   }
   const second = Math.ceil(left / 1000);
   if (second !== round.lastSecond) {
@@ -801,6 +964,7 @@ function run(tracker) {
         showMove(move);
       }
       if (guardWatcher) guardWatcher.punch(move, now);
+      if (ronin && RONIN_PUNCHES.has(move)) ronin.onPlayerPunch(now);
       if (sparring) opponent.playerMove(move, now);
       if (round && recorder) recorder.move(now - round.startedAt, move);
       if (recording && recording.start !== null) {
@@ -884,7 +1048,7 @@ startBtn.addEventListener("click", async () => {
     startBtn.hidden = true;
     sparBtn.hidden = false;
     calibrateBtn.hidden = false;
-    for (const el of [modeLabel, levelLabel, lengthLabel]) el.hidden = false;
+    sparringEl.hidden = false;
     calloutsEl.hidden = false;
     toolsEl.hidden = false;
     flash("ready");

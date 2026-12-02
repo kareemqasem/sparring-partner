@@ -21,6 +21,7 @@ Version 1 goal: one working 3-minute round that scores hits and misses.
 - [x] 3D replay after a round: two glowing skeletons in a ring, as a full-round side view or a short highlight clip, with a button to save either as a video
 - [x] Calibration: learns your punches and your guard
 - [x] Guard tracking: tells you when your hands drop
+- [x] Free sparring: the Ronin hunts your habits (and names the one it hunted after the round), five arenas, and a Master level
 - [ ] Test and tune at home
 
 ## Run it
@@ -41,6 +42,9 @@ directly from a folder will not work. Either:
 - `src/moves.js`: turns tracked points into moves; the `TUNING` numbers at the top control sensitivity
 - `src/opponent.js`: what the opponent does and how your moves affect it; the `LEVELS` numbers set each level's timing and behaviour
 - `src/ring.js`: draws the opponent
+- `src/ronin.js`: the Ronin: spots your habits and aims the opponent at them
+- `src/arenas.js`: the five arenas, their rules and scenery
+- `src/sparring-setup.js`: remembers your arena, difficulty, length and mode
 - `src/skeleton.js`: draws the boxer as an anatomical skeleton over the camera picture
 - `src/session.js`: remembers a round for the replay and picks its highlights
 - `src/replay3d.js`: the 3D replay, drawn with its own small 3D camera onto an ordinary canvas
