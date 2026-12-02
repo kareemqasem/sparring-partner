@@ -651,7 +651,9 @@ const opponent = createOpponent({
 
 // The round: its clock, bell and results.
 // { mode, level, arena, overrides, silent, lengthMs, startedAt, endsAt, lastSecond,
-//   thrown, label, onEnd, scored, counted, pausedAt }
+//   thrown, label, onEnd, scored, counted, pausedAt, pauses }
+// pausedAt/pauses: a Path round's clock stopped (tracking lost, tab hidden);
+// pauses is the list of finished [from, to] stretches, left out of its numbers.
 let round = null;
 
 const clockText = (ms) => {
@@ -853,15 +855,19 @@ function startRound(options = sparringRoundOptions()) {
     scored,
     counted,
     pausedAt: null,
+    pauses: [],
     lastSecond: null,
     thrown: 0, // punches thrown at the opponent, landed or blocked
   };
-  recorder = createSession({
-    mode: round.mode,
-    level: round.level,
-    stance: STANCE,
-    aspect: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9,
-  });
+  // The 3D replay is only offered after free sparring.
+  recorder = onEnd
+    ? null
+    : createSession({
+        mode: round.mode,
+        level: round.level,
+        stance: STANCE,
+        aspect: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9,
+      });
   closeReplay();
   lastHandsUp = -Infinity;
   ronin = withRonin
@@ -915,6 +921,20 @@ function roundRows(finished, s, lasted, g) {
   return rows;
 }
 
+// The guard watcher's summary for a round, leaving out any paused stretches
+// (the counts are added up over the stretches the round actually ran).
+function roundGuardSummary(watcher, finished, until) {
+  const whole = watcher.summary(finished.startedAt, until);
+  if (!finished.pauses.length) return whole;
+  const counts = {};
+  let from = finished.startedAt;
+  for (const [pauseFrom, pauseTo] of [...finished.pauses, [until, until]]) {
+    for (const [type, n] of Object.entries(watcher.summary(from, pauseFrom).counts)) counts[type] = (counts[type] ?? 0) + n;
+    from = pauseTo;
+  }
+  return { ...whole, counts };
+}
+
 function showRows(rows) {
   resultsList.innerHTML = "";
   for (const [label, value] of rows) {
@@ -932,7 +952,10 @@ function showRows(rows) {
 function endRound(why) {
   if (!round) return;
   const finished = round;
-  const lasted = Math.min(performance.now(), finished.endsAt) - finished.startedAt;
+  // Where the round's own time stopped: now, the bell, or the start of a pause.
+  const until = finished.pausedAt ?? Math.min(performance.now(), finished.endsAt);
+  const pausedMs = finished.pauses.reduce((sum, [from, to]) => sum + (to - from), 0);
+  const lasted = until - finished.startedAt - pausedMs;
   const s = opponent.score();
   opponent.stop();
   if (recorder && why !== "quit") lastSession = recorder.finish(s, lasted);
@@ -951,7 +974,7 @@ function endRound(why) {
   // A Path round: the session decides what happens next.
   if (finished.onEnd) {
     if (why !== "quit") bell(3);
-    const g = watcher ? watcher.summary(finished.startedAt, finished.startedAt + lasted) : null;
+    const g = watcher ? roundGuardSummary(watcher, finished, until) : null;
     finished.onEnd(why, s, g, roundRows(finished, s, lasted, g));
     return;
   }
@@ -965,7 +988,7 @@ function endRound(why) {
   }
 
   bell(3);
-  const g = watcher ? watcher.summary(finished.startedAt, finished.startedAt + lasted) : null;
+  const g = watcher ? roundGuardSummary(watcher, finished, until) : null;
   const rows = roundRows(finished, s, lasted, g);
   resultsMode = "round";
   replayOpenBtn.hidden = false;
@@ -1153,6 +1176,7 @@ const bodyInView = (points) => !!points && BODY_PARTS.every((name) => isSeen(poi
 
 function beginPath() {
   if (pathSession || recording || workingOut || !cameraOn || !profile) return;
+  stoppedNotice = "";
   // The panel may be from yesterday if the page stayed open past midnight.
   const day = today(progress, localDate(new Date()));
   if (day.kind === "done") {
@@ -1189,6 +1213,8 @@ function beginPath() {
     lastRows: [],     // the last round's numbers, for the lesson result
     skipFrom: null,   // a round stopped early: skip its block on the next frame
     note: "",
+    detail: "",        // the bar's line for the current block
+    hiddenPause: false, // a lesson paused because the page was hidden
     lastSecond: null,
   };
   session.runner = createRunner(blocks, {
@@ -1214,6 +1240,7 @@ function beginPath() {
 }
 
 function setBar(title, detail = "", quote = null) {
+  if (pathSession) pathSession.detail = detail;
   sessionBlockEl.textContent = title;
   sessionDetailEl.textContent = detail;
   sessionQuoteEl.hidden = !quote;
@@ -1327,29 +1354,41 @@ function trackPath(points, now) {
   if (!at || !at.block.scored) return;
   const state = session.tracking.update(bodyInView(points), now);
   if (state === "pause") {
-    session.runner.pause(now);
-    opponent.stop();
-    if (round) round.pausedAt = now;
+    pausePath(session, now);
     session.note = "Step back into view";
     flash("step back");
     say("Step back into view", { calm: true });
     refreshBar(true);
   } else if (state === "resume") {
-    session.runner.resume(now);
-    const msLeft = session.runner.current()?.msLeft ?? 0;
-    if (round && round.pausedAt !== null) {
-      round.startedAt += now - round.pausedAt;
-      round.endsAt = now + msLeft;
-      round.pausedAt = null;
-      opponent.setLevel(round.level, round.overrides);
-      opponent.start(now, { mode: round.mode, durationMs: msLeft });
-    }
-    session.note = "";
-    sessionDetailEl.textContent = "";
-    refreshBar(true);
+    resumePath(session, now);
   } else if (state === "abort") {
     stopSession(session, "no-result");
   }
+}
+
+// Stops the timeline, the opponent and the round's clock where they are.
+function pausePath(session, now) {
+  session.runner.pause(now);
+  opponent.stop();
+  if (round && round.pausedAt === null) round.pausedAt = now;
+}
+
+// Carries on from where pausePath stopped: the round gets the time it had left.
+function resumePath(session, now) {
+  session.runner.resume(now);
+  const msLeft = session.runner.current()?.msLeft ?? 0;
+  if (round && round.pausedAt !== null) {
+    round.pauses.push([round.pausedAt, now]);
+    round.endsAt = now + msLeft;
+    round.pausedAt = null;
+    round.lastSecond = null;
+    opponent.setLevel(round.level, round.overrides);
+    opponent.start(now, { mode: round.mode, durationMs: msLeft });
+    showScore();
+  }
+  session.note = "";
+  sessionDetailEl.textContent = session.detail;
+  refreshBar(true);
 }
 
 function recordSession(session, outcome) {
@@ -1379,7 +1418,9 @@ function showHome() {
 
 // Stopped by you ("abandoned") or by losing sight of you ("no-result"):
 // recorded, but it doesn't use up the day.
-function stopSession(session, outcome) {
+// quiet: no spoken line (the page is hidden, so it would play on return).
+let stoppedNotice = ""; // shown again when the page comes back into view
+function stopSession(session, outcome, { quiet = false } = {}) {
   if (pathSession !== session) return;
   pathSession = null;
   session.runner.stop();
@@ -1389,8 +1430,9 @@ function stopSession(session, outcome) {
   recordSession(session, outcome);
   resultsEl.hidden = true;
   showHome();
-  pathMessageEl.textContent = "Session stopped. It doesn't count; you can start again today.";
-  if (outcome === "no-result") say("Lost sight of you. Session stopped.", { calm: true });
+  stoppedNotice = "Session stopped. It doesn't count; you can start again today.";
+  pathMessageEl.textContent = stoppedNotice;
+  if (outcome === "no-result" && !quiet) say("Lost sight of you. Session stopped.", { calm: true });
 }
 
 // The timeline reached its end: show the result and record it.
@@ -1452,8 +1494,31 @@ pathCalibrateBtn.addEventListener("click", () => {
 sessionStopBtn.addEventListener("click", () => {
   if (pathSession) stopSession(pathSession, "abandoned");
 });
+// While the page is hidden (another tab, a locked screen) the frame loop stops
+// but time goes on. A trial can't be judged without watching, so it ends with
+// no result; a lesson waits and carries on when you come back.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !pathSession) renderPath();
+  const now = performance.now();
+  const session = pathSession;
+  if (document.visibilityState === "hidden") {
+    if (!session) return;
+    if (session.kind === "trial") {
+      stopSession(session, "no-result", { quiet: true });
+    } else if (!session.hiddenPause) {
+      session.hiddenPause = true;
+      pausePath(session, now);
+    }
+    return;
+  }
+  if (session) {
+    if (session.hiddenPause) {
+      session.hiddenPause = false;
+      resumePath(session, now);
+    }
+    return;
+  }
+  renderPath();
+  if (stoppedNotice && !pathBeginBtn.hidden) pathMessageEl.textContent = stoppedNotice;
 });
 
 function drawRing(now) {
