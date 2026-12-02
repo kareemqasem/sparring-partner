@@ -1,6 +1,6 @@
 # The Path (project 2): design
 
-Status: ready for owner approval · 2026-12-01
+Status: approved 2026-12-01 · updated 2026-12-02 for free sparring (needs owner OK)
 
 Builds on: `docs/superpowers/specs/2026-11-30-the-path-design.md` (section 2,
 "The Path") and project 1 (calibration and guard tracking, PR #2).
@@ -307,3 +307,34 @@ As in the mockup:
   opponents, within the shapes and the Circle I table above.
 - Writing the teachings, and choosing quotes within the copyright rule.
 - How the Path map is drawn (SVG like the mockup is fine).
+
+---
+
+## Changes after free sparring (2026-12-02)
+
+Free sparring (`docs/superpowers/specs/2026-12-02-free-sparring-design.md`)
+was built before the Path, so the Path now builds on it.
+
+**Owner decisions:**
+- **Each ring's sessions take place in its arena, look only.** Earth in the
+  Bangkok ring, Water on the riverside pier, Fire in the underground gym,
+  Wind in the mountain temple, Void in the night dojo. The arena's scene is
+  drawn behind the opponent; its fight rules are **not** applied, because each
+  ring's opponent already carries that ring's character and the trial targets
+  were set for it.
+- **Beating a ring's trial unlocks that ring's opponent in sparring** (e.g. pass
+  the Earth trial in Circle I → The Sentinel unlocks; Circle II opponents unlock
+  the same way). In sparring the unlocked opponent can be fought in any arena,
+  at any difficulty.
+
+**Designer's calls:**
+- **Home screen:** the Path panel (ring map, today's card, Begin) sits above
+  the sparring setup, replacing the earlier "Free training" fold. Sparring
+  stays fully available and never counts toward the Path.
+- **Already built by sparring:** `opponent.setLevel(name, overrides)`, the
+  arenas and their drawing, the voice picker (the teaching is read in the
+  chosen voice).
+- **An unlocked opponent in sparring:** the chosen difficulty's level first,
+  then the opponent's own overrides (its character), then the arena's rules.
+  Only the Ronin hunts habits.
+- **Saved choices:** an opponent that isn't unlocked falls back to the Ronin.
