@@ -13,6 +13,14 @@
       <p id="status">Press start, allow the camera, then step back until your upper body is in view.</p>
     </header>
 
+    <section id="session-bar" hidden>
+      <div class="session-top"><span id="session-kind">EARTH · LESSON</span><span id="session-clock">0:00</span></div>
+      <p id="session-block"></p>
+      <blockquote id="session-quote" hidden></blockquote>
+      <p id="session-detail"></p>
+      <button id="session-stop" type="button" class="quiet">Stop session</button>
+    </section>
+
     <div id="stage">
       <canvas id="arena"></canvas>
       <canvas id="ring"></canvas>
@@ -100,6 +108,7 @@
         <div id="path-opponent"></div>
         <p id="path-message"></p>
         <button id="path-begin" type="button" hidden>Begin lesson</button>
+        <button id="path-calibrate" type="button" class="quiet" hidden>Calibrate</button>
       </section>
       <section id="sparring" hidden>
         <h2 class="free-title">Free sparring</h2>
