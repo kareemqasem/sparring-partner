@@ -81,3 +81,33 @@ test("not tired when the pace holds", () => {
 test("nothing hunted", () => {
   assert.equal(make().summary().top, null);
 });
+
+test("slow return is an ordinary aim when the level does not counter", () => {
+  const r = createRonin({ difficulty: "hard", random: () => 0, startedAt: 0, endsAt: 180000, counters: false });
+  assert.deepEqual(r.onGuardEvent({ type: "slow return", hand: "left", time: 1000 }), {
+    habit: "slow return", target: "head", punch: "straight", hand: "right", expiresAt: 4000, windupScale: 1,
+  });
+  assert.equal(r.onGuardEvent({ type: "slow return", time: 1000 }).hand, "left");
+});
+
+test("tired counts at most one punished hit", () => {
+  const r = make();
+  for (let i = 0; i < 30; i++) r.onPlayerPunch(i * 2000);
+  for (let i = 0; i < 10; i++) r.onPlayerPunch(120000 + i * 3000);
+  assert.deepEqual(r.tick(150000), { pressure: 0.7 });
+  for (let i = 0; i < 3; i++) r.onOpponentEvent({ type: "strike", result: "hit" });
+  assert.deepEqual(r.summary().byHabit.tired, { hunted: 1, punished: 1 });
+});
+
+test("top habit tie-breaks: more punished wins, then first seen", () => {
+  const hunt = (r, aim) => r.onOpponentEvent({ type: "windup", aim });
+  const hit = (r, aim) => r.onOpponentEvent({ type: "strike", result: "hit", aim });
+  let r = make();
+  hunt(r, "guard down"); hunt(r, "other hand down");
+  hit(r, "other hand down");
+  assert.equal(r.summary().top.habit, "other hand down");
+  r = make();
+  hunt(r, "guard down"); hunt(r, "other hand down");
+  hit(r, "guard down"); hit(r, "other hand down");
+  assert.equal(r.summary().top.habit, "guard down");
+});

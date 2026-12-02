@@ -598,3 +598,26 @@ test("aiming works in defense mode", () => {
   assert.equal(events.at(-1).type, "stopped");
   assert.equal(opponent.score().taken, 5);
 });
+
+test("a hunted counter wind-up never drops under 200 ms", () => {
+  const { opponent, events } = raw({ counterChance: 0, counterWindupMs: 210 }, [0, 0.9, 0.1, 0.1]);
+  opponent.aim({ habit: "slow return", counter: true, target: "head", windupScale: 0.75, expiresAt: 9000 }, 0);
+  opponent.playerMove("jab", 200);
+  assert.equal(events[1].type, "windup");
+  opponent.update(399, { head: HEAD });
+  assert.equal(of(events, "strike"), undefined);
+  opponent.update(400, { head: HEAD });
+  assert.ok(of(events, "strike"));
+});
+
+test("a scaled attack wind-up: 280 -> 210, 1000 -> 750", () => {
+  for (const [windupMs, want] of [[280, 210], [1000, 750]]) {
+    const { opponent, events } = raw({ windupMs }, ATTACK);
+    opponent.aim({ habit: "x", target: "head", windupScale: 0.75, expiresAt: 9000 }, 0);
+    opponent.update(1000, { head: HEAD });
+    opponent.update(1000 + want - 1, { head: HEAD });
+    assert.equal(of(events, "strike"), undefined, "early " + windupMs);
+    opponent.update(1000 + want, { head: HEAD });
+    assert.ok(of(events, "strike"), "on time " + windupMs);
+  }
+});

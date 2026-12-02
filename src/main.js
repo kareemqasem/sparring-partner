@@ -60,6 +60,7 @@ const habitEl = document.getElementById("habit");
 const habitTitle = document.getElementById("habit-title");
 const habitText = document.getElementById("habit-text");
 const habitAdvice = document.getElementById("habit-advice");
+const habitCalibrate = document.getElementById("habit-calibrate");
 const againBtn = document.getElementById("again");
 const closeResultsBtn = document.getElementById("close-results");
 const replayEl = document.getElementById("replay");
@@ -657,6 +658,7 @@ function startRound() {
     lengthMs,
     startedAt: now,
     endsAt: now + lengthMs,
+    overrides: { ...fightOverrides(choices.difficulty, arena.id), wiseAfter: 1 },
     lastSecond: null,
     thrown: 0, // punches thrown at the opponent, landed or blocked
   };
@@ -668,7 +670,12 @@ function startRound() {
   });
   closeReplay();
   lastHandsUp = -Infinity;
-  ronin = createRonin({ difficulty: round.level, startedAt: round.startedAt, endsAt: round.endsAt });
+  ronin = createRonin({
+    difficulty: round.level,
+    startedAt: round.startedAt,
+    endsAt: round.endsAt,
+    counters: ({ ...LEVELS[round.level], ...round.overrides }).counterChance > 0,
+  });
   guardWatcher = profile?.guard
     ? createGuardWatcher({
         guard: profile.guard,
@@ -696,7 +703,7 @@ function startRound() {
   toolsEl.hidden = true;
   // During a round the sounds do the talking, unless you ask for call-outs.
   voiceBox.checked = false;
-  opponent.setLevel(round.level, fightOverrides(round.level, arena.id));
+  opponent.setLevel(round.level, round.overrides);
   opponent.start(now, { mode: round.mode, durationMs: lengthMs });
   bell(1);
   flash(round.mode === "defense" ? "defend" : "fight");
@@ -783,13 +790,12 @@ function showHabit(habits, hasGuard) {
   habitTitle.textContent = top ? "The habit it hunted" : "The Ronin";
   habitText.textContent = top
     ? (HABIT_NAMES[top.habit] ?? top.habit) + ": hunted " + top.hunted + (top.hunted === 1 ? " time, " : " times, ") + top.punished + " landed."
-    : "Clean guard. The Ronin found nothing to hunt.";
+    : hasGuard
+      ? "Clean guard. The Ronin found nothing to hunt."
+      : "The Ronin found nothing to hunt.";
   habitAdvice.textContent = top ? top.advice : "";
   habitAdvice.hidden = !top;
-  if (!hasGuard) {
-    habitAdvice.hidden = false;
-    habitAdvice.textContent = (top ? top.advice + " " : "") + "Calibrate so the Ronin can read your guard too.";
-  }
+  habitCalibrate.hidden = hasGuard;
   habitEl.hidden = false;
 }
 
@@ -804,9 +810,9 @@ function tickRound(now) {
   if (ronin) {
     const t = ronin.tick(now);
     if (t) {
-      const merged = { ...LEVELS[round.level], ...fightOverrides(round.level, round.arena.id) };
+      const merged = { ...LEVELS[round.level], ...round.overrides };
       opponent.setLevel(round.level, {
-        ...fightOverrides(round.level, round.arena.id),
+        ...round.overrides,
         guardMinMs: Math.max(200, Math.round(merged.guardMinMs * t.pressure)),
         guardMaxMs: Math.max(200, Math.round(merged.guardMaxMs * t.pressure)),
       });

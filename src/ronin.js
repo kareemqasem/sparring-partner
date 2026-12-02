@@ -15,12 +15,13 @@ export const ADVICE = {
 
 const opposite = (hand) => (hand === "left" ? "right" : "left");
 
-export function createRonin({ difficulty = "medium", random = Math.random, startedAt = 0, endsAt = 0 }) {
+export function createRonin({ difficulty = "medium", random = Math.random, startedAt = 0, endsAt = 0, counters = true }) {
   const chance = HUNT_CHANCE[difficulty] ?? HUNT_CHANCE.medium;
   const length = endsAt - startedAt;
   const punches = [];
   const habits = new Map(); // insertion order = first seen
   let tiredDone = false;
+  let tiredPunished = false;
 
   const entry = (habit) => {
     if (!habits.has(habit)) habits.set(habit, { hunted: 0, punished: 0 });
@@ -32,7 +33,11 @@ export function createRonin({ difficulty = "medium", random = Math.random, start
       let aim;
       if (e.type === "other hand down") aim = { target: "head", hand: opposite(e.hand), punch: "hook" };
       else if (e.type === "guard down") aim = { target: "head", hand: opposite(e.hand), punch: "straight" };
-      else if (e.type === "slow return") aim = { counter: true, target: "head" };
+      else if (e.type === "slow return") {
+        aim = counters
+          ? { counter: true, target: "head" }
+          : { target: "head", hand: e.hand ? opposite(e.hand) : "left", punch: "straight" };
+      }
       else return null;
       if (!(random() < chance)) return null;
       return { habit: e.type, ...aim, expiresAt: e.time + HUNT_MS, windupScale: difficulty === "master" ? 0.75 : 1 };
@@ -62,7 +67,10 @@ export function createRonin({ difficulty = "medium", random = Math.random, start
       if (e.type === "windup" && e.aim) entry(e.aim).hunted += 1;
       else if (e.type === "strike" && e.result === "hit") {
         if (e.aim) entry(e.aim).punished += 1;
-        if (tiredDone) entry("tired").punished += 1;
+        if (tiredDone && !tiredPunished) {
+          tiredPunished = true;
+          entry("tired").punished += 1;
+        }
       }
     },
 

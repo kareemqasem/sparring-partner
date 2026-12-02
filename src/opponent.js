@@ -220,6 +220,11 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
     return taken;
   }
 
+  // A hunted wind-up is shortened by the aim, but never below 200 ms
+  // (unless the unscaled wind-up was already shorter).
+  const scaled = (ms, aimed) =>
+    Math.max(Math.min(ms, 200), Math.round(ms * (aimed?.windupScale ?? 1)));
+
   function startAttack(time, ms, where, counter, aimed = null) {
     // One roll picks the hand and whether it is a straight or a hook.
     const roll = random();
@@ -240,14 +245,14 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
       comboLeft = [0, 0, 1, 2][now];
       const toBody = now >= 1 && random() < C.defenseBodyChance;
       const aimed = takeAim(time, false);
-      startAttack(time, C.windupMs * (aimed?.windupScale ?? 1), toBody ? "body" : "head", false, aimed);
+      startAttack(time, scaled(C.windupMs, aimed), toBody ? "body" : "head", false, aimed);
     } else if (state === "guard") {
       if (random() < C.attackChance) {
         comboLeft = 0;
         const aimed = takeAim(time, false);
         startAttack(
           time,
-          C.windupMs * (aimed?.windupScale ?? 1),
+          scaled(C.windupMs, aimed),
           random() < C.bodyAttackChance ? "body" : "head",
           false,
           aimed,
@@ -391,7 +396,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
           // answered upstairs, with a hook to the head.
           const reply = toBody || random() < 0.5 ? "head" : "body";
           comboLeft = random() < C.comboChance ? 1 : 0;
-          startAttack(time, C.counterWindupMs * (counterAim?.windupScale ?? 1), reply, true, counterAim);
+          startAttack(time, scaled(C.counterWindupMs, counterAim), reply, true, counterAim);
         } else {
           // It covers up, and does not launch an attack straight into your punch.
           until = Math.max(until, time + C.coverUpMs);
