@@ -472,7 +472,7 @@ function renderPath() {
   pathMessageEl.textContent = message;
   // No profile yet: the Path's own Calibrate button sits by the message.
   pathCalibrateBtn.hidden = !(cameraOn && !profile);
-  const testing = canBegin && syncQuiz(localDate(new Date()));
+  const testing = day.kind !== "done" && syncQuiz(localDate(new Date()));
   pathBeginBtn.hidden = !canBegin || testing;
   pathBeginBtn.textContent = lesson ? "Begin lesson" : "Begin trial";
   quizEl.hidden = !testing;
@@ -526,10 +526,15 @@ function drawQuiz() {
     parts.push(next);
   }
   quizEl.replaceChildren(...parts);
+  if (quiz.picked === null) quizEl.querySelector(".quiz-choice")?.focus();
 }
 
 function answerQuiz(index) {
   if (!quiz || quiz.picked !== null) return;
+  if (weekStart(localDate(new Date())) !== quiz.week) {
+    renderPath();
+    return;
+  }
   quiz.picked = index;
   if (index !== quiz.round[quiz.at].quote) quiz.missed.push(quiz.round[quiz.at]);
   drawQuiz();
@@ -539,6 +544,10 @@ function answerQuiz(index) {
 
 function nextQuiz() {
   if (!quiz || quiz.picked === null) return;
+  if (weekStart(localDate(new Date())) !== quiz.week) {
+    renderPath();
+    return;
+  }
   quiz.picked = null;
   quiz.at++;
   if (quiz.at >= quiz.round.length) {
@@ -1471,7 +1480,7 @@ function enterBlock(session, block) {
     guardWatcher = createHandsUpWatcher();
   } else if (block.kind === "teaching") {
     const { quote, teaching } = session.content.lesson;
-    setBar(block.title, teaching, quote);
+    setBar(block.title, "", quote);
     showTeachingCard(quote, teaching);
   } else if (block.kind === "rest") {
     const next = at ? session.blocks[at.index + 1] : null;
