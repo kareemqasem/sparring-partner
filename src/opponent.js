@@ -304,6 +304,7 @@ export function createOpponent({ random = Math.random, onEvent = () => {}, level
     // options.durationMs: the round length; defense mode paces itself by it.
     start(time, options = {}) {
       mode = options.mode === "defense" ? "defense" : "spar";
+      pendingAim = null;
       startedAt = time;
       durationMs = options.durationMs ?? Infinity;
       score.landed = 0;
