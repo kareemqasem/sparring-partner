@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARENAS, arenaById, fightOverrides } from "../src/arenas.js";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "../src/arenas.js";
 import { LEVELS } from "../src/opponent.js";
 
 test("five arenas in ring order", () => {
@@ -101,4 +101,55 @@ test("caps and floors", () => {
 
 test("unknown arena throws", () => {
   assert.throws(() => fightOverrides("hard", "moon"));
+});
+
+// A fake canvas context that does nothing but remember every colour set.
+function fakeContext(colours) {
+  const noop = () => {};
+  const gradient = () => ({ addColorStop: (_o, c) => colours.push(c) });
+  return new Proxy(
+    {},
+    {
+      get(_t, prop) {
+        if (prop === "createLinearGradient" || prop === "createRadialGradient") return gradient;
+        return noop;
+      },
+      set(_t, prop, value) {
+        // A gradient is an object: its colour stops were recorded when added.
+        if ((prop === "fillStyle" || prop === "strokeStyle") && typeof value === "string") {
+          colours.push(value);
+        }
+        return true;
+      },
+    },
+  );
+}
+
+function parseColour(c) {
+  if (typeof c !== "string") return null;
+  let m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c.trim());
+  if (m) return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+  m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/i.exec(c.trim());
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return null;
+}
+
+test("every arena draws in greys and dark reds only", () => {
+  for (const arena of ARENAS) {
+    const colours = [];
+    assert.doesNotThrow(() => drawArena(fakeContext(colours), arena.id, 800, 450), arena.id);
+    assert.ok(colours.length > 0, `${arena.id} sets colours`);
+    for (const c of colours) {
+      const rgb = parseColour(c);
+      assert.ok(rgb, `${arena.id}: unparseable colour ${c}`);
+      const [r, g, b] = rgb;
+      const grey = Math.max(r, g, b) - Math.min(r, g, b) <= 24;
+      const darkRed = r >= g + 40 && g <= 90 && b <= 90;
+      assert.ok(grey || darkRed, `${arena.id}: ${c} is neither grey nor dark red`);
+    }
+  }
+});
+
+test("drawArena rejects an unknown arena", () => {
+  assert.throws(() => drawArena(fakeContext([]), "moon", 800, 450));
 });
