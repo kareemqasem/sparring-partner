@@ -240,6 +240,18 @@ h1::before {
   font-weight: 600;
 }
 
+#results-composure {
+  width: min(100%, 440px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red, #c4161c);
+  background: var(--panel);
+  text-align: left;
+}
+#results-composure[hidden] { display: none; }
+#results-composure p { margin: 0; font-size: 15px; }
+#results-composure p + p { margin-top: 6px; }
+
 #habit {
   width: min(100%, 440px);
   padding: 12px;
