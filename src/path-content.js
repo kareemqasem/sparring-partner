@@ -2,7 +2,7 @@
 // (warm-up, teaching, two drills, one 3-minute round) and one trial.
 // Quotes are word for word from Lionel Giles's 1910 translation of
 // The Art of War (public domain). No other quotes belong in this file.
-import { LEVELS } from "./opponent.js?v=29";
+import { LEVELS } from "./opponent.js?v=30";
 
 export const RINGS = ["earth", "water", "fire", "wind", "void"];
 export const SESSION_MINUTES = 15;

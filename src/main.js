@@ -5,27 +5,27 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=29";
-import { createMoveDetector } from "./moves.js?v=29";
-import { createOpponent, LEVELS } from "./opponent.js?v=29";
-import { drawOpponent } from "./ring.js?v=29";
-import { createSession, pickHighlights } from "./session.js?v=29";
-import { createReplay, highlightPlan } from "./replay3d.js?v=29";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=29";
-import { guidedPlan } from "./drill-plan.js?v=29";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=29";
-import { createGuardWatcher } from "./guard.js?v=29";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=29";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=29";
-import { createRonin } from "./ronin.js?v=29";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=29";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=29";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=29";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=29";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=29";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=29";
-import { createRattle, strengthFor } from "./rattle.js?v=29";
-import { createComposure } from "./composure.js?v=29";
+import { createTracker } from "./pose.js?v=30";
+import { createMoveDetector } from "./moves.js?v=30";
+import { createOpponent, LEVELS } from "./opponent.js?v=30";
+import { drawOpponent } from "./ring.js?v=30";
+import { createSession, pickHighlights } from "./session.js?v=30";
+import { createReplay, highlightPlan } from "./replay3d.js?v=30";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=30";
+import { guidedPlan } from "./drill-plan.js?v=30";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=30";
+import { createGuardWatcher } from "./guard.js?v=30";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=30";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=30";
+import { createRonin } from "./ronin.js?v=30";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=30";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=30";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=30";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=30";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=30";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=30";
+import { createRattle, strengthFor } from "./rattle.js?v=30";
+import { createComposure } from "./composure.js?v=30";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -745,6 +745,7 @@ function feedRattle(event) {
     composure.punch(t);
   } else if (event.type === "blocked") {
     rattle.onPunch(t);
+    rattle.onBlocked(t);
     composure.punch(t);
   }
 }
