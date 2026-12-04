@@ -17,7 +17,7 @@ flowchart LR
   clock[Round clock<br/>climbs to the end level at the bell] --> L((Face level))
   hit[You're hit +12] -->|fades| L
   guard[Guard down +8] -->|fades| L
-  idle[No punch for 8 s +6] -->|fades| L
+  idle[No punch for 3 s +6<br/>owner change: was 8 s] -->|fades| L
   blocks[He blocks 2 of your punches in a row +10<br/>NEW] -->|fades| L
   landed[You land −10 + flinch] -->|fades| L
   avoided[You slip, block or duck −7 + flinch] -->|fades| L
@@ -69,3 +69,16 @@ flowchart LR
    shows the face reach Hungry; no page errors. Then a pull request and merge.
 
 Cost: small. One module and its tests, one line in main.js, the version bump.
+
+## Owner change after approval
+
+"I want him to get creepier if I don't punch for 3 seconds": the idle push now
+fires after 3 s without a punch (was 8 s), +6 each time, fading like the rest.
+Simulated Earth round with the real code (0, 30 … 180 s):
+
+| Boxer | Level |
+|---|---|
+| Busy: land every 4 s, slip every 6 s | 0 3 15 35 49 69 82 |
+| Steady: land every 8 s, slip every 10 s | 0 17 28 39 54 83 93 |
+| Punches every 2 s | 0 0 6 23 40 56 73 |
+| Throws nothing | 0 29 45 62 79 95 100 |

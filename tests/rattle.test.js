@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { STAGES, stageOf, strengthFor, createRattle } from "../src/rattle.js";
 
 const LEN = 100000;
-// Throws a punch every 5 s up to t, then reads the level, so the idle rule stays out of the way.
+// Throws a punch every 2 s up to t, then reads the level, so the idle rule stays out of the way.
 const lastBusy = new WeakMap();
 const busy = (r, t) => {
-  for (let p = (lastBusy.get(r) ?? 1000) + 5000; p < t; p += 5000) {
+  for (let p = (lastBusy.get(r) ?? 1000) + 2000; p < t; p += 2000) {
     r.onPunch(p);
     lastBusy.set(r, p);
   }
@@ -126,24 +126,24 @@ test("pulls below it", () => {
   assert.equal(floor.level(1000), 0);
 });
 
-test("idle push once per 8 s", () => {
+test("idle push once per 3 s", () => {
   const near = (a, b) => Math.abs(a - b) < 0.05;
   const r = make({ start: 0, end: 0 });
-  assert.equal(r.level(1000 + 7999), 0);
-  assert.ok(near(r.level(1000 + 8000), 6));
-  assert.ok(near(r.level(1000 + 8001), 6));
-  // second push at 16 s on top of the faded first one (6 * 0.5^(8/3) + 6), then fading for 1 s
-  const second = (6 * 0.5 ** (8 / 3) + 6) * 0.5 ** (1 / 3);
-  assert.ok(near(r.level(1000 + 17000), second));
+  assert.equal(r.level(1000 + 2999), 0);
+  assert.ok(near(r.level(1000 + 3000), 6));
+  assert.ok(near(r.level(1000 + 3001), 6));
+  // second push at 6 s on top of the faded first one (6 * 0.5 + 6), then fading for 1 s
+  const second = (6 * 0.5 + 6) * 0.5 ** (1 / 3);
+  assert.ok(near(r.level(1000 + 7000), second));
   // repeated frames do not stack: only the fade applies
-  assert.ok(near(r.level(1000 + 17016), second));
+  assert.ok(near(r.level(1000 + 7016), second));
 });
 
 test("onPunch resets the idle timer", () => {
   const r = make({ start: 0, end: 0 });
-  r.onPunch(1000 + 7000);
-  assert.equal(r.level(1000 + 14000), 0);
-  assert.equal(r.level(1000 + 15000), 6);
+  r.onPunch(1000 + 2000);
+  assert.equal(r.level(1000 + 4999), 0);
+  assert.equal(r.level(1000 + 5000), 6);
 });
 
 test("flinch lasts 250 ms after a pull", () => {
@@ -178,7 +178,7 @@ test("no idle push when idle is off", () => {
 
 test("idle push is boosted", () => {
   const r = createRattle({ start: 0, end: 0, boost: 1.6, lengthMs: 60000, startedAt: 1000 });
-  assert.ok(Math.abs(r.level(9000) - 9.6) < 1e-9);
+  assert.ok(Math.abs(r.level(4000) - 9.6) < 1e-9);
 });
 
 test("a pull at the top shows", () => {
