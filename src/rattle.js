@@ -30,10 +30,12 @@ const DIFFICULTY_STRENGTH = {
 };
 
 const NIGHT_BONUS = 25;
-const PUSH = { hit: 12, guardDown: 8, idle: 6 };
+const PUSH = { hit: 12, guardDown: 8, idle: 6, blocked2: 10 };
 const PULL = { landed: 10, avoided: 7 };
-const IDLE_MS = 8000;
+const IDLE_MS = 3000;
 const FLINCH_MS = 250;
+const FADE_HALF_LIFE_MS = 3000;
+const PULL_FLOOR = -30;
 
 // Path fights ({ ring }) use the ring table only. Sparring ({ difficulty, arena })
 // adds +25 to the start when the arena has a silent windup (capped at the end).
@@ -53,6 +55,8 @@ const clamp = (v) => Math.max(0, Math.min(100, v));
 export function createRattle({ start, end, lengthMs, startedAt, boost = 1, idle = true }) {
   const rate = ((end - start) / lengthMs) * boost;
   let offset = 0;
+  let lastTime = startedAt;
+  let blocks = 0;
   let nextIdle = startedAt + IDLE_MS;
   let flinchUntil = -Infinity;
   let high = clamp(start);
@@ -63,13 +67,25 @@ export function createRattle({ start, end, lengthMs, startedAt, boost = 1, idle 
     return end >= start ? Math.min(v, end) : Math.max(v, end);
   };
 
-  // Move the level by delta at `time`, keeping the result within 0-100.
+  // Reactions fade back toward the clock line with a half-life.
+  const fade = (time) => {
+    if (time > lastTime) {
+      offset *= 0.5 ** ((time - lastTime) / FADE_HALF_LIFE_MS);
+      lastTime = time;
+    }
+  };
+
+  // Move the level by delta at `time`, keeping the result within 0-100
+  // and never more than 30 below the clock line.
   const move = (time, delta) => {
+    fade(time);
     const line = clockLine(time);
-    // Drop any hidden excess above 100 (or below 0) the clock line has since caught up with.
-    offset = Math.max(-line, Math.min(offset, 100 - line));
+    const lo = Math.max(PULL_FLOOR, -line);
+    const hi = 100 - line;
+    // Drop any hidden excess the clock line has since caught up with.
+    offset = Math.max(lo, Math.min(offset, hi));
     const next = clamp(line + offset + delta);
-    offset = next - line;
+    offset = Math.max(lo, Math.min(next - line, hi));
     if (next > high) high = next;
   };
 
@@ -82,6 +98,7 @@ export function createRattle({ start, end, lengthMs, startedAt, boost = 1, idle 
 
   const level = (time) => {
     settleIdle(time);
+    fade(time);
     const v = clamp(clockLine(time) + offset);
     if (v > high) high = v;
     return v;
@@ -106,7 +123,17 @@ export function createRattle({ start, end, lengthMs, startedAt, boost = 1, idle 
       settleIdle(time);
       nextIdle = time + IDLE_MS;
     },
-    onLanded: (time) => pull(time, PULL.landed),
+    onLanded: (time) => {
+      blocks = 0;
+      pull(time, PULL.landed);
+    },
+    onBlocked: (time) => {
+      blocks += 1;
+      if (blocks >= 2) {
+        blocks = 0;
+        push(time, PUSH.blocked2);
+      }
+    },
     onAvoided: (time) => pull(time, PULL.avoided),
     flinching: (time) => time < flinchUntil,
     peak: () => high,

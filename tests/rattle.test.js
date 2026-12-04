@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { STAGES, stageOf, strengthFor, createRattle } from "../src/rattle.js";
 
 const LEN = 100000;
-// Throws a punch every 5 s up to t, then reads the level, so the idle rule stays out of the way.
+// Throws a punch every 2 s up to t, then reads the level, so the idle rule stays out of the way.
 const lastBusy = new WeakMap();
 const busy = (r, t) => {
-  for (let p = (lastBusy.get(r) ?? 1000) + 5000; p < t; p += 5000) {
+  for (let p = (lastBusy.get(r) ?? 1000) + 2000; p < t; p += 2000) {
     r.onPunch(p);
     lastBusy.set(r, p);
   }
@@ -126,21 +126,24 @@ test("pulls below it", () => {
   assert.equal(floor.level(1000), 0);
 });
 
-test("idle push once per 8 s", () => {
+test("idle push once per 3 s", () => {
+  const near = (a, b) => Math.abs(a - b) < 0.05;
   const r = make({ start: 0, end: 0 });
-  assert.equal(r.level(1000 + 7999), 0);
-  assert.equal(r.level(1000 + 8000), 6);
-  assert.equal(r.level(1000 + 8001), 6);
-  assert.equal(r.level(1000 + 17000), 12);
-  // repeated frames do not stack
-  assert.equal(r.level(1000 + 17016), 12);
+  assert.equal(r.level(1000 + 2999), 0);
+  assert.ok(near(r.level(1000 + 3000), 6));
+  assert.ok(near(r.level(1000 + 3001), 6));
+  // second push at 6 s on top of the faded first one (6 * 0.5 + 6), then fading for 1 s
+  const second = (6 * 0.5 + 6) * 0.5 ** (1 / 3);
+  assert.ok(near(r.level(1000 + 7000), second));
+  // repeated frames do not stack: only the fade applies
+  assert.ok(near(r.level(1000 + 7016), second));
 });
 
 test("onPunch resets the idle timer", () => {
   const r = make({ start: 0, end: 0 });
-  r.onPunch(1000 + 7000);
-  assert.equal(r.level(1000 + 14000), 0);
-  assert.equal(r.level(1000 + 15000), 6);
+  r.onPunch(1000 + 2000);
+  assert.equal(r.level(1000 + 4999), 0);
+  assert.equal(r.level(1000 + 5000), 6);
 });
 
 test("flinch lasts 250 ms after a pull", () => {
@@ -161,9 +164,9 @@ test("peak remembers the highest level reached", () => {
   const r = make({ start: 50, end: 50 });
   assert.equal(r.peak(), 50);
   r.onHit(2000);
-  r.onLanded(2100);
-  r.onLanded(2200);
-  assert.equal(r.level(2300), 42);
+  r.onLanded(2000);
+  r.onLanded(2000);
+  assert.equal(r.level(2000), 42);
   assert.equal(r.peak(), 62);
 });
 
@@ -175,7 +178,7 @@ test("no idle push when idle is off", () => {
 
 test("idle push is boosted", () => {
   const r = createRattle({ start: 0, end: 0, boost: 1.6, lengthMs: 60000, startedAt: 1000 });
-  assert.ok(Math.abs(r.level(9000) - 9.6) < 1e-9);
+  assert.ok(Math.abs(r.level(4000) - 9.6) < 1e-9);
 });
 
 test("a pull at the top shows", () => {
@@ -188,4 +191,68 @@ test("a pull at the top shows", () => {
   r.onHit(end);
   r.onLanded(end);
   assert.equal(r.level(end), 90);
+});
+
+test("reactions fade", () => {
+  const r = make();
+  const mid = 1000 + LEN / 2;
+  busy(r, mid);
+  r.onHit(mid);
+  const line = (t) => (t - 1000) / LEN * 100;
+  const t3 = mid + 3000;
+  assert.ok(Math.abs(lv(r, t3) - line(t3) - 6) < 0.01);
+  const t30 = mid + 30000;
+  assert.ok(Math.abs(lv(r, t30) - line(t30)) < 0.1);
+});
+
+test("pulls stop 30 below the clock", () => {
+  const r = make({ start: 50, end: 50 });
+  for (let i = 0; i < 6; i++) r.onLanded(2000);
+  assert.equal(r.level(2000), 20);
+  r.onAvoided(2000);
+  assert.equal(r.level(2000), 20);
+  const m = make();
+  const mid = 1000 + LEN / 2;
+  busy(m, mid);
+  for (let i = 0; i < 6; i++) m.onLanded(mid);
+  assert.equal(m.level(mid), 20);
+});
+
+test("a busy boxer still gets hungry", () => {
+  const len = 180000;
+  const r = createRattle({ ...strengthFor({ ring: "earth" }), lengthMs: len, startedAt: 1000 });
+  const ev = [];
+  for (let t = 4000; t <= len; t += 4000) ev.push([t, "busy"]);
+  for (let t = 6000; t <= len; t += 6000) ev.push([t, "avoid"]);
+  ev.sort((a, b) => a[0] - b[0]);
+  for (const [t, k] of ev) {
+    if (k === "busy") { r.onPunch(1000 + t); r.onLanded(1000 + t); }
+    else r.onAvoided(1000 + t);
+  }
+  assert.ok(r.level(1000 + len) >= 55);
+});
+
+test("two blocks in a row push", () => {
+  const r = make({ start: 50, end: 50 });
+  r.onBlocked(2000);
+  assert.equal(r.level(2000), 50);
+  r.onBlocked(2000);
+  assert.equal(r.level(2000), 60);
+  r.onBlocked(2000);
+  assert.equal(r.level(2000), 60);
+});
+
+test("a landed punch resets the block count", () => {
+  const r = make({ start: 50, end: 50 });
+  r.onBlocked(2000);
+  r.onLanded(2000);
+  r.onBlocked(2000);
+  assert.equal(r.level(2000), 40);
+});
+
+test("two blocks are boosted in the final round", () => {
+  const r = make({ start: 50, end: 50, boost: 1.6 });
+  r.onBlocked(2000);
+  r.onBlocked(2000);
+  assert.ok(Math.abs(r.level(2000) - 66) < 1e-9);
 });
