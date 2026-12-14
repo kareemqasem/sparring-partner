@@ -5,27 +5,27 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=30";
-import { createMoveDetector } from "./moves.js?v=30";
-import { createOpponent, LEVELS } from "./opponent.js?v=30";
-import { drawOpponent } from "./ring.js?v=30";
-import { createSession, pickHighlights } from "./session.js?v=30";
-import { createReplay, highlightPlan } from "./replay3d.js?v=30";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=30";
-import { guidedPlan } from "./drill-plan.js?v=30";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=30";
-import { createGuardWatcher } from "./guard.js?v=30";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=30";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=30";
-import { createRonin } from "./ronin.js?v=30";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=30";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=30";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=30";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=30";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=30";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=30";
-import { createRattle, strengthFor } from "./rattle.js?v=30";
-import { createComposure } from "./composure.js?v=30";
+import { createTracker } from "./pose.js?v=31";
+import { createMoveDetector } from "./moves.js?v=31";
+import { createOpponent, LEVELS } from "./opponent.js?v=31";
+import { drawOpponent } from "./ring.js?v=31";
+import { createSession, pickHighlights } from "./session.js?v=31";
+import { createReplay, highlightPlan } from "./replay3d.js?v=31";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=31";
+import { guidedPlan } from "./drill-plan.js?v=31";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=31";
+import { createGuardWatcher } from "./guard.js?v=31";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=31";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=31";
+import { createRonin } from "./ronin.js?v=31";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=31";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=31";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=31";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=31";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=31";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=31";
+import { createRattle, strengthFor } from "./rattle.js?v=31";
+import { createComposure } from "./composure.js?v=31";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -1044,6 +1044,44 @@ function drawArenaBehind() {
 }
 window.addEventListener("resize", drawArenaBehind);
 
+// The fight screen: while a sparring round or a Path session runs, the body
+// carries "fighting" (a sideways phone then gives the ring the whole screen,
+// see style.css) and the screen is kept awake where the browser allows it.
+let wakeLock = null;
+async function keepAwake() {
+  if (wakeLock || !navigator.wakeLock || document.visibilityState !== "visible") return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!document.body.classList.contains("fighting")) {
+      lock.release().catch(() => {});
+      return;
+    }
+    wakeLock = lock;
+    lock.addEventListener("release", () => {
+      if (wakeLock === lock) wakeLock = null;
+    });
+  } catch {
+    // Not allowed or not supported: the screen may dim, nothing else changes.
+  }
+}
+function letSleep() {
+  const lock = wakeLock;
+  wakeLock = null;
+  if (lock) lock.release().catch(() => {});
+}
+function syncFighting() {
+  const on = Boolean(pathSession || round);
+  if (document.body.classList.contains("fighting") === on) return;
+  document.body.classList.toggle("fighting", on);
+  if (on) keepAwake();
+  else letSleep();
+  drawArenaBehind(); // the stage may have changed size
+}
+// The browser drops the lock when the page is hidden: ask again on return.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.body.classList.contains("fighting")) keepAwake();
+});
+
 // Today's free sparring round, from the setup choices: the arena's rules, the
 // opponent wising up after one landed punch, the Ronin, and no wind-up tone
 // in the Night dojo.
@@ -1163,6 +1201,7 @@ function startRound(options = sparringRoundOptions()) {
   resultsEl.hidden = true;
   sparringEl.classList.add("in-round");
   stageEl.classList.add("sparring");
+  syncFighting();
   drawArenaBehind();
   scoreEl.hidden = false;
   sparBtn.textContent = "Stop round";
@@ -1246,6 +1285,7 @@ function endRound(why) {
   ronin = null;
   round = null;
   sparring = false;
+  syncFighting(); // a Path session keeps it on between its rounds
   pathBeginBtn.disabled = false;
   sparringEl.classList.remove("in-round");
   stageEl.classList.remove("hit");
@@ -1524,6 +1564,7 @@ function beginPath() {
   sessionKindEl.textContent = (day.ring + " \u00b7 " + kind).toUpperCase();
   sessionBarEl.hidden = false;
   stageEl.classList.add("sparring");
+  syncFighting();
   shownArena = session.arena.id;
   drawArenaBehind();
   opponent.stop();
@@ -1772,6 +1813,7 @@ function stopSession(session, outcome) {
   showHome();
   stoppedNotice = "Session stopped. It doesn't count; you can start again today." + (saved ? "" : " " + SAVE_FAILED);
   pathMessageEl.textContent = stoppedNotice;
+  syncFighting();
 }
 
 // The timeline reached its end: show the result and record it.
@@ -1823,6 +1865,7 @@ function finishSession(session) {
   });
   showRows(rows);
   showComposure(session.composure);
+  syncFighting();
   resultsEl.hidden = false;
   renderPath();
 }

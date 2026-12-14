@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="head" cx="42%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#a3a6ac"/>
+      <stop offset="0.55" stop-color="#8f9298"/>
+      <stop offset="1" stop-color="#5c5f65"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ff2d3d" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#ff2d3d" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff2d3d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect class="ground" width="512" height="512" rx="112" fill="#0b0b0d"/>
+  <g transform="translate(256 258) scale(1.14) translate(-256 -270)">
+  <!-- The opponent's head -->
+  <ellipse cx="256" cy="270" rx="150" ry="178" fill="url(#head)"/>
+  <!-- Low brows -->
+  <path d="M146 214 L228 236 L224 254 L142 232 Z" fill="#2a2c30"/>
+  <path d="M366 214 L284 236 L288 254 L370 232 Z" fill="#2a2c30"/>
+  <!-- Red glowing eyes with black pupils -->
+  <circle cx="196" cy="278" r="58" fill="url(#glow)"/>
+  <circle cx="316" cy="278" r="58" fill="url(#glow)"/>
+  <ellipse cx="196" cy="278" rx="26" ry="20" fill="#ff2d3d"/>
+  <ellipse cx="316" cy="278" rx="26" ry="20" fill="#ff2d3d"/>
+  <circle cx="198" cy="279" r="8" fill="#050506"/>
+  <circle cx="314" cy="279" r="8" fill="#050506"/>
+  <!-- A thin dark smile -->
+  <path d="M206 360 Q256 392 306 360" fill="none" stroke="#2a2c30" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>
