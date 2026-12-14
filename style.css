@@ -346,6 +346,54 @@ select:disabled { opacity: 0.4; }
 
 input[type="checkbox"] { accent-color: var(--red); }
 
+/* Back up and restore: a panel under the controls on the home screen. */
+#backup {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+#backup[hidden], #backup-toggle[hidden] { display: none; }
+.backup-part { display: grid; gap: 10px; min-width: 0; }
+.backup-part + .backup-part { padding-top: 16px; border-top: 1px solid var(--line); }
+#backup h2 {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+#backup p { margin: 0; }
+#backup textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-bright);
+  border-radius: 0;
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px; /* 16px stops iPhone zooming in on focus */
+  line-height: 1.35;
+  word-break: break-all;
+  resize: vertical;
+}
+#backup-code { color: var(--muted); }
+.backup-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-note { color: var(--muted); font-size: 15px; }
+.backup-note:empty { display: none; }
+#restore-result span { display: block; }
+#restore-result span + span { margin-top: 4px; }
+.backup-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
+.backup-check input { width: 20px; height: 20px; margin: 0; }
+.backup-hint { color: var(--muted); font-size: 14px; }
+#restore-go { justify-self: start; max-width: 100%; white-space: normal; }
+
 #readout {
   color: var(--dim);
   font-family: var(--mono);
@@ -674,6 +722,8 @@ input[type="checkbox"] { accent-color: var(--red); }
   body.fighting #start,
   body.fighting #path,
   body.fighting #calibrate,
+  body.fighting #backup-toggle,
+  body.fighting #backup,
   body.fighting #readout,
   body.fighting #tools,
   body.fighting #moves,
