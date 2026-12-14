@@ -2,7 +2,7 @@
 // in (localStorage in the page, a fake in tests) and every storage call is
 // guarded so a blocked or throwing storage never throws out of here.
 
-import { RINGS, contentFor } from "./path-content.js?v=31";
+import { RINGS, contentFor } from "./path-content.js?v=32";
 
 export const PATH_KEY = "codeOfWar.path";
 
@@ -17,7 +17,8 @@ function isCount(n) {
   return Number.isInteger(n) && n >= 0;
 }
 
-function valid(p) {
+// True if p is saved progress this version can use (backup.js checks with it too).
+export function isValidProgress(p) {
   return (
     !!p &&
     p.version === VERSION &&
@@ -35,7 +36,7 @@ export function loadProgress(storage) {
     const raw = storage.getItem(PATH_KEY);
     if (raw == null) return newProgress();
     const p = JSON.parse(raw);
-    return valid(p) ? p : newProgress();
+    return isValidProgress(p) ? p : newProgress();
   } catch {
     return newProgress();
   }
@@ -49,7 +50,7 @@ export function reloadProgress(storage, current) {
     const raw = storage.getItem(PATH_KEY);
     if (raw == null) return current;
     const p = JSON.parse(raw);
-    return valid(p) ? p : current;
+    return isValidProgress(p) ? p : current;
   } catch {
     return current;
   }

@@ -5,27 +5,28 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=31";
-import { createMoveDetector } from "./moves.js?v=31";
-import { createOpponent, LEVELS } from "./opponent.js?v=31";
-import { drawOpponent } from "./ring.js?v=31";
-import { createSession, pickHighlights } from "./session.js?v=31";
-import { createReplay, highlightPlan } from "./replay3d.js?v=31";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=31";
-import { guidedPlan } from "./drill-plan.js?v=31";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=31";
-import { createGuardWatcher } from "./guard.js?v=31";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=31";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=31";
-import { createRonin } from "./ronin.js?v=31";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=31";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=31";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=31";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=31";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=31";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=31";
-import { createRattle, strengthFor } from "./rattle.js?v=31";
-import { createComposure } from "./composure.js?v=31";
+import { createTracker } from "./pose.js?v=32";
+import { createMoveDetector } from "./moves.js?v=32";
+import { createOpponent, LEVELS } from "./opponent.js?v=32";
+import { drawOpponent } from "./ring.js?v=32";
+import { createSession, pickHighlights } from "./session.js?v=32";
+import { createReplay, highlightPlan } from "./replay3d.js?v=32";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=32";
+import { guidedPlan } from "./drill-plan.js?v=32";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=32";
+import { createGuardWatcher } from "./guard.js?v=32";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=32";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=32";
+import { createRonin } from "./ronin.js?v=32";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=32";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=32";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=32";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=32";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=32";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=32";
+import { createRattle, strengthFor } from "./rattle.js?v=32";
+import { createComposure } from "./composure.js?v=32";
+import { makeBackup, readBackup, restoreBackup } from "./backup.js?v=32";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -593,6 +594,144 @@ resetPathBtn.addEventListener("click", () => {
   renderPath();
 });
 
+// Back up and restore: a text code the boxer keeps himself (Notes, a message
+// to himself, a file). It never leaves the device unless he copies it out.
+const backupToggleBtn = document.getElementById("backup-toggle");
+const backupEl = document.getElementById("backup");
+const backupCodeEl = document.getElementById("backup-code");
+const backupNoteEl = document.getElementById("backup-note");
+const restoreCodeEl = document.getElementById("restore-code");
+const restoreResultEl = document.getElementById("restore-result");
+const restoreCalibrationEl = document.getElementById("restore-calibration");
+const restoreGoBtn = document.getElementById("restore-go");
+const NO_STORAGE = "This browser is blocking saved data for this page, so nothing can be backed up or restored here.";
+let checkedBackup = null; // the read code waiting for Restore
+let restoreTimer = null;
+
+function fillBackupCode() {
+  const code = makeBackup(storage);
+  backupCodeEl.value = code;
+  if (!storage) backupNoteEl.textContent = NO_STORAGE;
+  else if (!readBackup(code).ok) backupNoteEl.textContent = "Nothing is saved on this device yet: calibrate or train first.";
+  else backupNoteEl.textContent = "";
+}
+
+function setBackupOpen(open) {
+  backupEl.hidden = !open;
+  backupToggleBtn.setAttribute("aria-expanded", String(open));
+  backupToggleBtn.textContent = open ? "Close back up" : "Back up";
+  if (open) fillBackupCode();
+}
+
+// Hidden during a round or a Path session, like the other home controls.
+function showBackupButton(show) {
+  backupToggleBtn.hidden = !show;
+  if (!show) setBackupOpen(false);
+}
+
+backupToggleBtn.addEventListener("click", () => setBackupOpen(backupEl.hidden));
+document.getElementById("backup-new").addEventListener("click", () => {
+  fillBackupCode();
+  if (!backupNoteEl.textContent) backupNoteEl.textContent = "New code made from what this device holds now.";
+});
+
+document.getElementById("backup-copy").addEventListener("click", async () => {
+  const code = backupCodeEl.value;
+  try {
+    await navigator.clipboard.writeText(code);
+    backupNoteEl.textContent = "Copied. Paste it somewhere safe.";
+  } catch {
+    backupCodeEl.focus();
+    backupCodeEl.select();
+    backupCodeEl.setSelectionRange(0, code.length);
+    backupNoteEl.textContent = "This browser would not copy it for you. The code is selected: copy it now.";
+  }
+});
+
+document.getElementById("backup-file").addEventListener("click", () => {
+  const blob = new Blob([backupCodeEl.value + "\n"], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "code-of-war-backup-" + localDate(new Date()) + ".txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  backupNoteEl.textContent = "Saved as a file (check your downloads).";
+});
+
+function resetRestoreButton() {
+  clearTimeout(restoreTimer);
+  restoreTimer = null;
+  restoreGoBtn.textContent = "Restore";
+}
+
+// Restore is only offered for a checked code that has something to write.
+function syncRestoreButton() {
+  resetRestoreButton();
+  const calibration = restoreCalibrationEl.checked;
+  const writes = checkedBackup
+    ? Object.keys(checkedBackup.has).filter((k) => checkedBackup.has[k] && (calibration || k !== "calibration"))
+    : [];
+  restoreGoBtn.disabled = !storage || writes.length === 0;
+  return writes.length;
+}
+
+function showRestoreResult(lines) {
+  restoreResultEl.replaceChildren();
+  for (const line of lines) {
+    const p = document.createElement("span");
+    p.textContent = line;
+    restoreResultEl.append(p);
+  }
+}
+
+document.getElementById("restore-check").addEventListener("click", () => {
+  const parsed = readBackup(restoreCodeEl.value);
+  checkedBackup = parsed.ok ? parsed : null;
+  const writes = syncRestoreButton();
+  const lines = parsed.ok ? [parsed.summary, ...parsed.warnings] : [parsed.error];
+  if (parsed.ok && !storage) lines.push(NO_STORAGE);
+  else if (parsed.ok && writes === 0) lines.push("With calibration unticked there is nothing else to restore.");
+  showRestoreResult(lines);
+});
+
+restoreCodeEl.addEventListener("input", () => {
+  checkedBackup = null;
+  syncRestoreButton();
+  restoreResultEl.replaceChildren();
+});
+restoreCalibrationEl.addEventListener("change", () => {
+  if (checkedBackup && syncRestoreButton() === 0) {
+    showRestoreResult([checkedBackup.summary, "With calibration unticked there is nothing else to restore."]);
+  } else if (checkedBackup) {
+    showRestoreResult([checkedBackup.summary, ...checkedBackup.warnings]);
+  }
+});
+
+// Replacing this device's progress needs two presses within four seconds,
+// like Reset the Path. Then the page reloads so everything reads it afresh.
+restoreGoBtn.addEventListener("click", () => {
+  if (!checkedBackup) return;
+  if (!storage) {
+    showRestoreResult([NO_STORAGE]);
+    return;
+  }
+  if (restoreTimer === null) {
+    restoreGoBtn.textContent = "Press again to replace this device's progress";
+    restoreTimer = setTimeout(resetRestoreButton, 4000);
+    return;
+  }
+  resetRestoreButton();
+  if (restoreBackup(storage, checkedBackup, { calibration: restoreCalibrationEl.checked })) {
+    showRestoreResult(["Restored. Reloading..."]);
+    location.reload();
+  } else {
+    showRestoreResult(["This browser would not save it (storage may be full or blocked). Some of it may not have been restored."]);
+  }
+});
+
 // The voice the app speaks with: the one picked on the setup screen, or a male
 // voice found automatically. The browser lists its voices a moment after the
 // page loads, so the picker fills in when they arrive.
@@ -1072,6 +1211,7 @@ function letSleep() {
 }
 function syncFighting() {
   const on = Boolean(pathSession || round);
+  showBackupButton(!on);
   if (document.body.classList.contains("fighting") === on) return;
   document.body.classList.toggle("fighting", on);
   if (on) keepAwake();
