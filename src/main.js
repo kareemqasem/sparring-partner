@@ -719,8 +719,13 @@ restoreGoBtn.addEventListener("click", () => {
     return;
   }
   if (restoreTimer === null) {
-    restoreGoBtn.textContent = "Press again to replace this device's progress";
-    restoreTimer = setTimeout(resetRestoreButton, 4000);
+    // Short enough for one line on a phone; the line above says the rest.
+    restoreGoBtn.textContent = "Press again to replace";
+    showRestoreResult([checkedBackup.summary, "Pressing again replaces this device's progress with this code."]);
+    restoreTimer = setTimeout(() => {
+      resetRestoreButton();
+      if (checkedBackup) showRestoreResult([checkedBackup.summary, ...checkedBackup.warnings]);
+    }, 4000);
     return;
   }
   resetRestoreButton();
@@ -728,7 +733,7 @@ restoreGoBtn.addEventListener("click", () => {
     showRestoreResult(["Restored. Reloading..."]);
     location.reload();
   } else {
-    showRestoreResult(["This browser would not save it (storage may be full or blocked). Some of it may not have been restored."]);
+    showRestoreResult(["This browser would not save it (storage may be full or blocked), so nothing was changed."]);
   }
 });
 

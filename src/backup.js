@@ -13,22 +13,33 @@ import { VOICE_KEY, loadVoiceName } from "./voice.js?v=32";
 export const BACKUP_KEYS = [PROFILE_KEY, PATH_KEY, QUIZ_KEY, SPARRING_KEY, VOICE_KEY];
 
 const PREFIX = "COW1-";
+const MAX_LENGTH = 200000; // far longer than any real code
 const VERSION = 1;
 
 // Each key: its name in `has`, how to describe it when it is damaged, and a
 // check that the saved text is something the app can use.
 const one = (key, raw) => ({ getItem: (k) => (k === key ? raw : null) });
+const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+// Stricter than loadProfile: a profile the app would read back as junk tuning,
+// guard or scores is not worth restoring.
+function goodProfile(raw) {
+  const p = loadProfile(one(PROFILE_KEY, raw));
+  return (
+    p !== null &&
+    plain(p.tuning) &&
+    plain(p.scores) &&
+    (p.guard == null || plain(p.guard)) &&
+    (p.stance === undefined || typeof p.stance === "string")
+  );
+}
 const ENTRIES = {
-  [PROFILE_KEY]: { name: "calibration", label: "calibration", ok: (raw) => loadProfile(one(PROFILE_KEY, raw)) !== null },
+  [PROFILE_KEY]: { name: "calibration", label: "calibration", ok: goodProfile },
   [PATH_KEY]: { name: "path", label: "Path progress", ok: (raw) => isValidProgress(JSON.parse(raw)) },
   [QUIZ_KEY]: { name: "quiz", label: "weekly test", ok: (raw) => loadPassedWeek(one(QUIZ_KEY, raw)) !== null },
   [SPARRING_KEY]: {
     name: "sparring",
     label: "sparring choices",
-    ok: (raw) => {
-      const v = JSON.parse(raw);
-      return !!v && typeof v === "object" && !Array.isArray(v);
-    },
+    ok: (raw) => plain(JSON.parse(raw)),
   },
   [VOICE_KEY]: { name: "voice", label: "voice choice", ok: (raw) => loadVoiceName(one(VOICE_KEY, raw)) !== null },
 };
@@ -101,6 +112,9 @@ const DAMAGED = "This code is damaged or incomplete. Copy the whole code again a
 // Reads a pasted code. Spaces and line breaks anywhere in it are ignored.
 // Entries this app cannot use are dropped and named in `warnings`.
 export function readBackup(code) {
+  if (typeof code === "string" && code.length > MAX_LENGTH) {
+    return { ok: false, error: "That is far too long to be a backup code. Copy just the code and paste it again." };
+  }
   const text = typeof code === "string" ? code.replace(/\s+/g, "") : "";
   if (!text) return { ok: false, error: "Paste a backup code first." };
   if (!text.startsWith(PREFIX)) {
@@ -155,19 +169,32 @@ export function readBackup(code) {
 }
 
 // Writes a read backup into storage, leaving the calibration out when asked.
-// Keys the backup does not hold are left as they are. Returns false if any
-// write failed (or there is no storage), true otherwise.
+// Keys the backup does not hold are left as they are. All or nothing: if any
+// write fails, every key is put back as it was and this returns false (also
+// false when there is no storage or it cannot be read).
 export function restoreBackup(storage, parsed, { calibration = true } = {}) {
   if (!storage || !parsed || !parsed.ok) return false;
-  let ok = true;
-  for (const key of BACKUP_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(parsed.data, key)) continue;
-    if (key === PROFILE_KEY && !calibration) continue;
-    try {
-      storage.setItem(key, parsed.data[key]);
-    } catch {
-      ok = false;
-    }
+  const keys = BACKUP_KEYS.filter(
+    (key) => Object.prototype.hasOwnProperty.call(parsed.data, key) && (calibration || key !== PROFILE_KEY),
+  );
+  const before = {};
+  try {
+    for (const key of keys) before[key] = storage.getItem(key);
+  } catch {
+    return false; // cannot read what is there, so cannot promise to put it back
   }
-  return ok;
+  try {
+    for (const key of keys) storage.setItem(key, parsed.data[key]);
+    return true;
+  } catch {
+    for (const key of keys) {
+      try {
+        if (before[key] == null) storage.removeItem(key);
+        else storage.setItem(key, before[key]);
+      } catch {
+        // Best effort: nothing more can be done here.
+      }
+    }
+    return false;
+  }
 }

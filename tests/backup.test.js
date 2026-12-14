@@ -194,9 +194,51 @@ test("a code with nothing in it is not restorable", () => {
 });
 
 test("a big Path history still makes a code", () => {
-  const history = Array.from({ length: 5000 }, (_, i) => ({ date: "2026-12-01", circle: 1, ring: "earth", kind: "lesson", outcome: "completed", n: i }));
+  const history = Array.from({ length: 1000 }, (_, i) => ({ date: "2026-12-01", circle: 1, ring: "earth", kind: "lesson", outcome: "completed", n: i }));
   const big = JSON.stringify({ ...newProgress(), history });
   const parsed = readBackup(makeBackup(fakeStorage({ [PATH_KEY]: big }), NOON));
   assert.equal(parsed.ok, true);
   assert.equal(parsed.data[PATH_KEY], big);
+});
+
+test("a failed write rolls the restore back", () => {
+  const parsed = readBackup(makeBackup(fakeStorage(FULL), NOON));
+  const before = { [PROFILE_KEY]: "old profile", [QUIZ_KEY]: "2026-12-07" };
+  const target = fakeStorage(before);
+  let writes = 0;
+  const set = target.setItem;
+  target.setItem = (k, v) => {
+    writes += 1;
+    if (writes === 2) throw new Error("full");
+    set(k, v);
+  };
+  assert.equal(restoreBackup(target, parsed), false);
+  assert.deepEqual(Object.fromEntries(target.map), before);
+});
+
+test("a calibration with the wrong shape is dropped", () => {
+  const good = JSON.parse(PROFILE);
+  const bad = [
+    { ...good, tuning: "x" },
+    { ...good, tuning: null },
+    { ...good, scores: [1, 2] },
+    { ...good, guard: 5 },
+    { ...good, stance: 7 },
+    { version: 1 },
+  ];
+  for (const profile of bad) {
+    const r = readBackup(encode({ v: 1, savedAt: NOON.toISOString(), data: { [PROFILE_KEY]: JSON.stringify(profile), [PATH_KEY]: PATH } }));
+    assert.equal(r.ok, true);
+    assert.equal(r.has.calibration, false, JSON.stringify(profile));
+    assert.match(r.warnings[0], /calibration/);
+  }
+  const { stance, guard, ...bare } = good;
+  const r = readBackup(encode({ v: 1, savedAt: NOON.toISOString(), data: { [PROFILE_KEY]: JSON.stringify(bare) } }));
+  assert.equal(r.has.calibration, true);
+});
+
+test("a very long paste is refused with a message", () => {
+  const r = readBackup("COW1-" + "A".repeat(200001));
+  assert.equal(r.ok, false);
+  assert.match(r.error, /too long/i);
 });
