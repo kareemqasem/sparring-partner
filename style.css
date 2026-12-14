@@ -27,6 +27,8 @@ main {
   max-width: 960px;
   margin: 0 auto;
   padding: 16px;
+  /* The installed iPhone app draws under the status bar and notch. */
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
 h1 {

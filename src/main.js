@@ -1052,7 +1052,8 @@ async function keepAwake() {
   if (wakeLock || !navigator.wakeLock || document.visibilityState !== "visible") return;
   try {
     const lock = await navigator.wakeLock.request("screen");
-    if (!document.body.classList.contains("fighting")) {
+    // Another request may have won meanwhile, or the fight may be over.
+    if (wakeLock || !document.body.classList.contains("fighting")) {
       lock.release().catch(() => {});
       return;
     }
@@ -1803,6 +1804,7 @@ let stoppedNotice = ""; // shown again when the page comes back into view
 function stopSession(session, outcome) {
   if (pathSession !== session) return;
   pathSession = null;
+  syncFighting();
   teachingCardEl.hidden = true;
   session.runner.stop();
   if (round) endRound("quit"); // its onEnd sees the session is over
@@ -1821,6 +1823,7 @@ function finishSession(session) {
   if (pathSession !== session) return;
   if (round) endRound("time"); // the round's clock may be a frame behind
   pathSession = null;
+  syncFighting();
   teachingCardEl.hidden = true;
   session.runner.stop();
   opponent.stop();
