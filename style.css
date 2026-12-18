@@ -304,6 +304,12 @@ button {
 
 button:hover { background: var(--red-dim); }
 
+/* A clear ring for keyboard users; mouse and touch clicks don't show it. */
+:where(button, select, textarea, input, summary, a):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
 button:disabled {
   opacity: 0.4;
   cursor: default;

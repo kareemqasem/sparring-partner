@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Code of War">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0b0b0d">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
   <main>
@@ -30,13 +30,13 @@
     </section>
 
     <div id="stage">
-      <canvas id="arena"></canvas>
-      <canvas id="ring"></canvas>
-      <div id="you">
+      <canvas id="arena" aria-hidden="true"></canvas>
+      <canvas id="ring" role="img" aria-label="Your opponent in the ring"></canvas>
+      <div id="you" aria-hidden="true">
         <video id="camera" playsinline muted></video>
         <canvas id="overlay"></canvas>
       </div>
-      <div id="flash"></div>
+      <div id="flash" aria-hidden="true"></div>
       <div id="score" hidden></div>
       <div id="teaching-card" hidden></div>
 
@@ -59,7 +59,7 @@
       </div>
 
       <div id="replay" hidden>
-        <canvas id="replay-canvas" width="1280" height="720"></canvas>
+        <canvas id="replay-canvas" width="1280" height="720" role="img" aria-label="3D replay of your last round"></canvas>
         <div id="replay-bar">
           <button id="replay-full" type="button" class="quiet">Full round</button>
           <button id="replay-highlight" type="button" class="quiet">Highlight</button>
@@ -198,9 +198,9 @@
 
     <p id="moves" aria-live="off"></p>
     <p id="debug"></p>
-    <p id="version">Version 32</p>
+    <p id="version">Version 33</p>
   </main>
 
-  <script type="module" src="src/main.js?v=32"></script>
+  <script type="module" src="src/main.js?v=33"></script>
 </body>
 </html>
