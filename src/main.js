@@ -5,28 +5,28 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=32";
-import { createMoveDetector } from "./moves.js?v=32";
-import { createOpponent, LEVELS } from "./opponent.js?v=32";
-import { drawOpponent } from "./ring.js?v=32";
-import { createSession, pickHighlights } from "./session.js?v=32";
-import { createReplay, highlightPlan } from "./replay3d.js?v=32";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=32";
-import { guidedPlan } from "./drill-plan.js?v=32";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=32";
-import { createGuardWatcher } from "./guard.js?v=32";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=32";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=32";
-import { createRonin } from "./ronin.js?v=32";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=32";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=32";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=32";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=32";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=32";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=32";
-import { createRattle, strengthFor } from "./rattle.js?v=32";
-import { createComposure } from "./composure.js?v=32";
-import { makeBackup, readBackup, restoreBackup } from "./backup.js?v=32";
+import { createTracker } from "./pose.js?v=33";
+import { createMoveDetector } from "./moves.js?v=33";
+import { createOpponent, LEVELS } from "./opponent.js?v=33";
+import { drawOpponent } from "./ring.js?v=33";
+import { createSession, pickHighlights } from "./session.js?v=33";
+import { createReplay, highlightPlan } from "./replay3d.js?v=33";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=33";
+import { guidedPlan } from "./drill-plan.js?v=33";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=33";
+import { createGuardWatcher } from "./guard.js?v=33";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=33";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=33";
+import { createRonin } from "./ronin.js?v=33";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=33";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=33";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=33";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=33";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=33";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=33";
+import { createRattle, strengthFor } from "./rattle.js?v=33";
+import { createComposure } from "./composure.js?v=33";
+import { makeBackup, readBackup, restoreBackup } from "./backup.js?v=33";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -499,7 +499,9 @@ function syncQuiz(date) {
   return !!quiz;
 }
 
-function drawQuiz() {
+// focusFirst: only after the boxer pressed Next, never on a plain redraw
+// (page load, camera start), which would scroll the page to the test.
+function drawQuiz(focusFirst = false) {
   const el = (tag, text, cls) => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -530,7 +532,7 @@ function drawQuiz() {
     parts.push(next);
   }
   quizEl.replaceChildren(...parts);
-  if (quiz.picked === null) quizEl.querySelector(".quiz-choice")?.focus();
+  if (focusFirst && quiz.picked === null) quizEl.querySelector(".quiz-choice")?.focus();
 }
 
 function answerQuiz(index) {
@@ -570,7 +572,7 @@ function nextQuiz() {
       return;
     }
   }
-  drawQuiz();
+  drawQuiz(true);
 }
 renderPath();
 
@@ -1046,6 +1048,7 @@ function opponentCard(tag, name, text) {
   const card = document.createElement(tag);
   const face = document.createElement("span");
   face.className = "face";
+  face.setAttribute("aria-hidden", "true");
   const body = document.createElement("span");
   const b = document.createElement("b");
   b.textContent = name;
@@ -1132,6 +1135,7 @@ for (const a of ARENAS) {
   b.type = "button";
   b.dataset.id = a.id;
   const c = document.createElement("canvas");
+  c.setAttribute("aria-hidden", "true"); // the button's name is the arena name below it
   c.width = 160;
   c.height = 90;
   drawArena(c.getContext("2d"), a.id, 160, 90);
