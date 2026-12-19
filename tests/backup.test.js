@@ -242,3 +242,23 @@ test("a very long paste is refused with a message", () => {
   assert.equal(r.ok, false);
   assert.match(r.error, /too long/i);
 });
+
+test("a code with a huge circle is left out quickly instead of hanging the page", () => {
+  for (const circle of [1001, 1e7, 1e300]) {
+    const path = JSON.stringify({ ...newProgress(), circle });
+    const code = makeBackup(fakeStorage({ [PATH_KEY]: path, [QUIZ_KEY]: "2026-12-14" }), new Date(2026, 11, 18, 12));
+    const start = Date.now();
+    const parsed = readBackup(code);
+    assert.ok(Date.now() - start < 1000);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.has.path, false);
+    assert.match(parsed.warnings.join(" "), /damaged/);
+  }
+});
+
+test("the highest allowed circle still reads, with its circle in the summary", () => {
+  const code = makeBackup(fakeStorage({ [PATH_KEY]: JSON.stringify({ ...newProgress(), circle: 1000 }) }), new Date(2026, 11, 18, 12));
+  const parsed = readBackup(code);
+  assert.equal(parsed.ok, true);
+  assert.match(parsed.summary, /Circle M,/);
+});

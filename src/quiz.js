@@ -1,8 +1,8 @@
 // The weekly quote test: pure logic. Storage is passed in and every call is
 // guarded so blocked storage never throws. Randomness is injectable.
 
-import { MOMENTS, CLOSE_PAIRS } from "./quiz-content.js?v=33";
-import { QUOTES, RINGS, contentFor } from "./path-content.js?v=33";
+import { MOMENTS, CLOSE_PAIRS } from "./quiz-content.js?v=34";
+import { QUOTES, RINGS, CIRCLES, contentFor } from "./path-content.js?v=34";
 
 export const QUIZ_KEY = "codeOfWar.quiz";
 
@@ -18,7 +18,8 @@ export function weekStart(dateString) {
 }
 
 // Quote indexes met so far: lesson quote and pass quote of every ring up to
-// and including the current one.
+// and including the current one. Circles after the last written one repeat
+// its quotes, so counting stops one circle past it.
 export function metQuotes(progress) {
   const met = [];
   const add = (q) => {
@@ -26,7 +27,8 @@ export function metQuotes(progress) {
     if (i >= 0 && !met.includes(i)) met.push(i);
   };
   const stop = RINGS.indexOf(progress.ring);
-  for (let c = 1; c <= progress.circle; c++) {
+  const last = Math.min(progress.circle, CIRCLES.length + 1);
+  for (let c = 1; c <= last; c++) {
     for (let r = 0; r < RINGS.length; r++) {
       if (c === progress.circle && r > stop) break;
       const content = contentFor(c, RINGS[r]);

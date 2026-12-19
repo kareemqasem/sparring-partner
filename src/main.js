@@ -5,28 +5,28 @@
 // (all the "?v=" numbers and the "Version" line), so browsers load the new
 // files instead of old saved copies.
 
-import { createTracker } from "./pose.js?v=33";
-import { createMoveDetector } from "./moves.js?v=33";
-import { createOpponent, LEVELS } from "./opponent.js?v=33";
-import { drawOpponent } from "./ring.js?v=33";
-import { createSession, pickHighlights } from "./session.js?v=33";
-import { createReplay, highlightPlan } from "./replay3d.js?v=33";
-import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=33";
-import { guidedPlan } from "./drill-plan.js?v=33";
-import { loadProfile, saveProfile, readiness } from "./profile.js?v=33";
-import { createGuardWatcher } from "./guard.js?v=33";
-import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=33";
-import { loadChoices, saveChoices } from "./sparring-setup.js?v=33";
-import { createRonin } from "./ronin.js?v=33";
-import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=33";
-import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=33";
-import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=33";
-import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=33";
-import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=33";
-import { createMetrics, evaluateTrial } from "./metrics.js?v=33";
-import { createRattle, strengthFor } from "./rattle.js?v=33";
-import { createComposure } from "./composure.js?v=33";
-import { makeBackup, readBackup, restoreBackup } from "./backup.js?v=33";
+import { createTracker } from "./pose.js?v=34";
+import { createMoveDetector } from "./moves.js?v=34";
+import { createOpponent, LEVELS } from "./opponent.js?v=34";
+import { drawOpponent } from "./ring.js?v=34";
+import { createSession, pickHighlights } from "./session.js?v=34";
+import { createReplay, highlightPlan } from "./replay3d.js?v=34";
+import { CALIBRATION_DRILL, CUE_TO_MOVE, fitTuning, measureGuard } from "./calibration.js?v=34";
+import { guidedPlan } from "./drill-plan.js?v=34";
+import { loadProfile, saveProfile, readiness } from "./profile.js?v=34";
+import { createGuardWatcher } from "./guard.js?v=34";
+import { ARENAS, arenaById, fightOverrides, drawArena } from "./arenas.js?v=34";
+import { loadChoices, saveChoices } from "./sparring-setup.js?v=34";
+import { createRonin } from "./ronin.js?v=34";
+import { pickVoice, loadVoiceName, saveVoiceName, maySpeak } from "./voice.js?v=34";
+import { loadProgress, reloadProgress, saveProgress, newProgress, today, localDate, trainingDays, recordResult, unlockedOpponents } from "./path.js?v=34";
+import { contentFor, CIRCLES, RINGS, QUOTES } from "./path-content.js?v=34";
+import { buildTest, metQuotes, reshuffle, weekStart, isDue, loadPassedWeek, savePassedWeek } from "./quiz.js?v=34";
+import { lessonTimeline, trialTimeline, createRunner, createTrackingGuard } from "./runner.js?v=34";
+import { createMetrics, evaluateTrial } from "./metrics.js?v=34";
+import { createRattle, strengthFor } from "./rattle.js?v=34";
+import { createComposure } from "./composure.js?v=34";
+import { makeBackup, readBackup, restoreBackup } from "./backup.js?v=34";
 
 const video = document.getElementById("camera");
 const canvas = document.getElementById("overlay");
@@ -426,9 +426,10 @@ let profile = loadProfile(storage);
 // The Path: saved progress, and the home panel that shows today's session.
 let progress = loadProgress(storage);
 let cameraOn = false;
-// The weekly quote test. The pass is also kept here so blocked storage still
-// lets the boxer through for the life of the page; `quiz` is the test in
-// progress, kept across re-renders of the Path panel.
+// The weekly quote test. It comes after training: it shows once today's
+// session is done and never blocks Begin. The pass is also kept here so
+// blocked storage doesn't ask again for the life of the page; `quiz` is the
+// test in progress, kept across re-renders of the Path panel.
 let passedWeek = loadPassedWeek(storage);
 let quiz = null;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -476,15 +477,16 @@ function renderPath() {
   pathMessageEl.textContent = message;
   // No profile yet: the Path's own Calibrate button sits by the message.
   pathCalibrateBtn.hidden = !(cameraOn && !profile);
-  const testing = day.kind !== "done" && syncQuiz(localDate(new Date()));
-  pathBeginBtn.hidden = !canBegin || testing;
+  // The weekly test waits until today's training is done.
+  const testing = day.kind === "done" && syncQuiz(localDate(new Date()));
+  pathBeginBtn.hidden = !canBegin;
   pathBeginBtn.textContent = lesson ? "Begin lesson" : "Begin trial";
   quizEl.hidden = !testing;
   if (testing) drawQuiz();
 }
 
-// Is the weekly test owed right now? Starts one (or keeps the one in progress)
-// and returns true; false when it is passed or can't be built, so Begin works.
+// Is the weekly test owed this week? Starts one (or keeps the one in progress)
+// and returns true; false when it is passed or can't be built.
 function syncQuiz(date) {
   const stored = loadPassedWeek(storage);
   if (stored && stored > (passedWeek || "")) passedWeek = stored;
@@ -1656,11 +1658,6 @@ function beginPath() {
   const date = localDate(new Date());
   const day = today(progress, date);
   if (day.kind === "done") {
-    renderPath();
-    return;
-  }
-  // The weekly test comes first: Begin can't start a session while it is owed.
-  if (syncQuiz(date)) {
     renderPath();
     return;
   }
