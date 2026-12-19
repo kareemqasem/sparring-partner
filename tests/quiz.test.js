@@ -111,3 +111,11 @@ test("blocked storage never throws", () => {
   assert.equal(loadPassedWeek(null), null);
   assert.equal(savePassedWeek(null, "2026-11-30"), false);
 });
+
+test("quotes met stop growing after the written circles, and a high circle is quick", () => {
+  const start = Date.now();
+  const far = metQuotes({ circle: 1000, ring: "void" });
+  assert.ok(Date.now() - start < 1000);
+  assert.deepEqual([...far].sort(), [...metQuotes({ circle: 4, ring: "void" })].sort());
+  assert.deepEqual([...metQuotes({ circle: 4, ring: "earth" })].sort(), [...metQuotes({ circle: 3, ring: "void" })].sort());
+});

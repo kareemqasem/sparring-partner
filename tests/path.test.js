@@ -165,3 +165,11 @@ test("reloading keeps the progress in memory when storage can't give a newer one
   saveProgress(s, newer);
   assert.deepEqual(reloadProgress(s, done), newer);
 });
+
+test("saved progress past the highest circle is not accepted", async () => {
+  const { isValidProgress, MAX_CIRCLE } = await import("../src/path.js");
+  assert.equal(MAX_CIRCLE, 1000);
+  assert.equal(isValidProgress({ ...newProgress(), circle: 1000 }), true);
+  assert.equal(isValidProgress({ ...newProgress(), circle: 1001 }), false);
+  assert.equal(isValidProgress({ ...newProgress(), circle: 1e300 }), false);
+});

@@ -4,11 +4,11 @@
 // (localStorage in the page, a fake in tests). Nothing here touches the
 // network: the code only ever goes where the boxer copies it.
 
-import { PROFILE_KEY, loadProfile } from "./profile.js?v=33";
-import { PATH_KEY, isValidProgress } from "./path.js?v=33";
-import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=33";
-import { SPARRING_KEY } from "./sparring-setup.js?v=33";
-import { VOICE_KEY, loadVoiceName } from "./voice.js?v=33";
+import { PROFILE_KEY, loadProfile } from "./profile.js?v=34";
+import { PATH_KEY, isValidProgress } from "./path.js?v=34";
+import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=34";
+import { SPARRING_KEY } from "./sparring-setup.js?v=34";
+import { VOICE_KEY, loadVoiceName } from "./voice.js?v=34";
 
 export const BACKUP_KEYS = [PROFILE_KEY, PATH_KEY, QUIZ_KEY, SPARRING_KEY, VOICE_KEY];
 
@@ -78,6 +78,8 @@ export function makeBackup(storage, now = new Date()) {
 }
 
 function roman(n) {
+  // Big or odd numbers as plain digits: the loop below would never end on them.
+  if (!Number.isSafeInteger(n) || n < 1 || n > 3999) return String(n);
   const marks = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
   let out = "";
   for (const [value, mark] of marks) {

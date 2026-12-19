@@ -1,16 +1,19 @@
 // Body tracking: wraps MediaPipe's Pose Landmarker, which finds 33 body
 // points in each camera frame. It runs fully in the browser; no video
 // leaves the device.
+//
+// MediaPipe (tasks-vision 0.10.14) and the pose model are kept in this app
+// under vendor/mediapipe, not loaded from another site, so nobody else's
+// server can change the code that sees the camera. index.html's
+// Content-Security-Policy also stops the page talking to any other site.
 
 import {
   FilesetResolver,
   PoseLandmarker,
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+} from "../vendor/mediapipe/vision_bundle.mjs";
 
-const WASM_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
-const MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+const WASM_URL = new URL("../vendor/mediapipe/wasm", import.meta.url).href;
+const MODEL_URL = new URL("../vendor/mediapipe/pose_landmarker_full.task", import.meta.url).href;
 
 // Indexes of the points boxing cares about, in MediaPipe's numbering.
 export const POINTS = {

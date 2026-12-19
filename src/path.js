@@ -2,7 +2,7 @@
 // in (localStorage in the page, a fake in tests) and every storage call is
 // guarded so a blocked or throwing storage never throws out of here.
 
-import { RINGS, contentFor } from "./path-content.js?v=33";
+import { RINGS, contentFor } from "./path-content.js?v=34";
 
 export const PATH_KEY = "codeOfWar.path";
 
@@ -17,12 +17,16 @@ function isCount(n) {
   return Number.isInteger(n) && n >= 0;
 }
 
+// The highest circle saved progress may hold: far past anything a boxer can
+// reach, low enough that nothing that counts through circles can hang.
+export const MAX_CIRCLE = 1000;
+
 // True if p is saved progress this version can use (backup.js checks with it too).
 export function isValidProgress(p) {
   return (
     !!p &&
     p.version === VERSION &&
-    Number.isInteger(p.circle) && p.circle >= 1 &&
+    Number.isInteger(p.circle) && p.circle >= 1 && p.circle <= MAX_CIRCLE &&
     RINGS.includes(p.ring) &&
     (p.step === "lesson" || p.step === "trial") &&
     isCount(p.trialFails) &&
