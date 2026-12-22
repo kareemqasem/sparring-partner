@@ -115,3 +115,22 @@ test("jab then right body hook counts both", () => {
 test("lone cross is not a body shot", () => {
   assert.deepEqual(run([[RIGHT_STRAIGHT, 150, 200]]), ["cross"]);
 });
+
+test("saved tuning keeps only known settings as sane numbers", async () => {
+  const { cleanTuning, TUNING, MAX_TUNING_MS } = await import("../src/moves.js");
+  assert.deepEqual(cleanTuning({ strikeStartSpeed: 4, cooldownMs: 600 }), { strikeStartSpeed: 4, cooldownMs: 600 });
+  assert.deepEqual(cleanTuning({
+    bodyScaleWindowMs: 1e12, slipWindowMs: -5, zoneWindowMs: MAX_TUNING_MS + 1, speedWindowMs: Infinity,
+    minVisibility: "0.1", strikeEndSpeed: NaN, made_up: 3, __proto__: { cooldownMs: 1 },
+  }), {});
+  assert.deepEqual(cleanTuning(null), {});
+  assert.deepEqual(cleanTuning([1, 2]), {});
+  assert.equal(cleanTuning({ zoneWindowMs: MAX_TUNING_MS }).zoneWindowMs, MAX_TUNING_MS);
+  for (const key of Object.keys(TUNING)) assert.equal(typeof TUNING[key], "number");
+});
+
+test("crafted saved tuning reads punches the same as no tuning", () => {
+  const steps = [[LEFT_STRAIGHT, 130, 170], [RIGHT_STRAIGHT, 130, 170], [LEFT_HOOK, 130, 170], [REST, 300, 300], [BODY_LEFT_HOOK, 150, 200]];
+  const crafted = { bodyScaleWindowMs: 1e12, speedWindowMs: 1e12, slipWindowMs: 1e12, zoneWindowMs: 1e12, minVisibility: "x", strikeStartSpeed: Infinity };
+  assert.deepEqual(run(steps, { tuning: crafted }), run(steps));
+});
