@@ -1,8 +1,8 @@
 // The weekly quote test: pure logic. Storage is passed in and every call is
 // guarded so blocked storage never throws. Randomness is injectable.
 
-import { MOMENTS, CLOSE_PAIRS } from "./quiz-content.js?v=34";
-import { QUOTES, RINGS, CIRCLES, contentFor } from "./path-content.js?v=34";
+import { MOMENTS, CLOSE_PAIRS } from "./quiz-content.js?v=35";
+import { QUOTES, RINGS, CIRCLES, contentFor } from "./path-content.js?v=35";
 
 export const QUIZ_KEY = "codeOfWar.quiz";
 

@@ -77,8 +77,28 @@ const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const len = (v) => Math.hypot(v.x, v.y, v.z);
 const dist = (a, b) => len(sub(a, b));
 
+// The longest any timing setting may be. Every window in TUNING is a few
+// seconds at most; a bigger one would keep old frames forever.
+export const MAX_TUNING_MS = 10000;
+
+// Only the settings this detector knows, as finite numbers, with timings kept
+// between 0 and MAX_TUNING_MS. Anything else (from a damaged or crafted saved
+// calibration) is dropped, so the default is used for it.
+export function cleanTuning(tuning) {
+  const clean = {};
+  if (!tuning || typeof tuning !== "object") return clean;
+  for (const key of Object.keys(TUNING)) {
+    if (!Object.prototype.hasOwnProperty.call(tuning, key)) continue;
+    const value = tuning[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    if (key.endsWith("Ms") && (value < 0 || value > MAX_TUNING_MS)) continue;
+    clean[key] = value;
+  }
+  return clean;
+}
+
 export function createMoveDetector({ stance = "orthodox", onMove = () => {}, tuning = {} } = {}) {
-  const T = { ...TUNING, ...tuning };
+  const T = { ...TUNING, ...cleanTuning(tuning) };
   const seen = (p) => p && (p.visibility ?? 1) >= T.minVisibility;
   const clear = (p) => p && (p.visibility ?? 1) >= T.armVisibility;
 
