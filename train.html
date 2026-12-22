@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Nothing loads from other sites. Styles set from code (the 3D canvas's size) are allowed; inline scripts are not. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Train - The Code of War</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Code of War">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="train.css?v=36">
+</head>
+<body data-screen="library">
+  <main>
+    <header>
+      <h1>The Code of War</h1>
+      <nav class="tabs" aria-label="Sections">
+        <a href="./">Fight</a>
+        <a href="train.html" aria-current="page">Train</a>
+      </nav>
+    </header>
+
+    <section class="screen" id="library">
+      <button id="open-setup" type="button" class="solid">Start a workout</button>
+      <h2>All moves</h2>
+      <div id="cards"></div>
+    </section>
+
+    <section class="screen" id="setup" hidden>
+      <button type="button" class="quiet back">All moves</button>
+      <h2 tabindex="-1">Guided workout</h2>
+      <div class="group">
+        <h3 id="rounds-label">Rounds</h3>
+        <div class="chips" id="rounds" role="group" aria-labelledby="rounds-label"></div>
+      </div>
+      <div class="group">
+        <h3 id="dumbbells-label">Two light dumbbells?</h3>
+        <div class="chips" id="dumbbells" role="group" aria-labelledby="dumbbells-label"></div>
+      </div>
+      <p id="setup-length"></p>
+      <ol id="setup-moves"></ol>
+      <button id="begin" type="button" class="solid">Start</button>
+      <p class="note">Warm up first, and stop if something hurts. Turn your sound on for the beeps.</p>
+    </section>
+
+    <section class="screen" id="player" hidden>
+      <div id="player-top">
+        <button type="button" class="quiet back" id="player-back">All moves</button>
+        <p id="phase"></p>
+        <h2 id="move-name" tabindex="-1"></h2>
+      </div>
+      <div id="trainer">
+        <img id="still" alt="">
+        <p id="caption"></p>
+        <p id="trainer-note" role="status"></p>
+      </div>
+
+      <div id="clip-controls">
+        <div class="row">
+          <button id="play" type="button">Pause</button>
+          <input id="seek" type="range" min="0" max="10" step="0.01" value="0" aria-label="Position in the video">
+        </div>
+        <div class="row">
+          <button id="half" type="button" class="quiet" aria-pressed="false">Half speed</button>
+          <button id="front" type="button" class="quiet">Front</button>
+          <button id="side" type="button" class="quiet">Side</button>
+          <span class="note">or drag to turn the trainer</span>
+        </div>
+        <p id="why"></p>
+        <ol id="how"></ol>
+        <p class="note" id="easier"></p>
+        <p class="note" id="sources" hidden></p>
+      </div>
+
+      <div id="workout-controls" hidden>
+        <p id="clock" role="timer" aria-live="off"></p>
+        <div id="bar" aria-hidden="true"><canvas id="bar-fill" width="600" height="6"></canvas></div>
+        <p class="note" id="workout-easier"></p>
+        <div class="row">
+          <button id="pause" type="button">Pause</button>
+          <button id="skip" type="button" class="quiet">Skip</button>
+          <button id="stop" type="button" class="quiet">Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="finished" hidden>
+      <h2 tabindex="-1">Workout done</h2>
+      <p id="finished-time"></p>
+      <p class="note">Walk around until your breathing settles, and have some water.</p>
+      <button id="finish" type="button" class="solid">Back to all moves</button>
+    </section>
+
+    <p id="announce" class="unseen" role="status"></p>
+    <p class="note" id="credit">3D trainer made with <a href="http://www.makehumancommunity.org" target="_blank" rel="noopener noreferrer">MakeHuman</a>, public domain (CC0).</p>
+    <p id="version">Version 36</p>
+  </main>
+  <script type="module" src="src/train.js?v=36"></script>
+</body>
+</html>
