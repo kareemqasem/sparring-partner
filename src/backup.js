@@ -4,11 +4,11 @@
 // (localStorage in the page, a fake in tests). Nothing here touches the
 // network: the code only ever goes where the boxer copies it.
 
-import { PROFILE_KEY, loadProfile } from "./profile.js?v=35";
-import { PATH_KEY, isValidProgress } from "./path.js?v=35";
-import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=35";
-import { SPARRING_KEY } from "./sparring-setup.js?v=35";
-import { VOICE_KEY, loadVoiceName } from "./voice.js?v=35";
+import { PROFILE_KEY, loadProfile } from "./profile.js?v=36";
+import { PATH_KEY, isValidProgress } from "./path.js?v=36";
+import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=36";
+import { SPARRING_KEY } from "./sparring-setup.js?v=36";
+import { VOICE_KEY, loadVoiceName } from "./voice.js?v=36";
 
 export const BACKUP_KEYS = [PROFILE_KEY, PATH_KEY, QUIZ_KEY, SPARRING_KEY, VOICE_KEY];
 

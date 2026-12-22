@@ -1,7 +1,7 @@
 // The five arenas. Each one changes the opponent's settings on top of the
 // difficulty level. The fight rules and the scenery both live here.
 
-import { LEVELS } from "./opponent.js?v=35";
+import { LEVELS } from "./opponent.js?v=36";
 
 export const ARENAS = [
   {

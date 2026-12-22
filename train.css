@@ -1,0 +1,99 @@
+/* The Train page: exercise library and guided workout. Colours, buttons,
+   chips and tabs come from style.css. */
+[hidden] { display: none !important; }
+body { font-size: 16px; line-height: 1.5; }
+.screen { display: grid; gap: 14px; min-width: 0; }
+.screen > * { min-width: 0; }
+.screen h2, .screen h3, .screen p, .screen ol { margin: 0; }
+.screen h2 { font-size: 24px; line-height: 1.2; }
+.screen h2:focus { outline: none; }
+.screen h3 { margin-bottom: 8px; font-size: 16px; }
+.note { color: var(--muted); font-size: 14px; }
+.note a { display: inline-block; padding: 6px 0; color: var(--text); }
+button.solid { width: 100%; min-height: 54px; background: var(--red-dim); font-size: 16px; }
+button.back { justify-self: start; }
+#credit { margin: 28px 0 0; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); gap: 10px; }
+#cards button {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-color: var(--line-bright);
+  background: var(--panel-2);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-align: left;
+  text-transform: none;
+}
+#cards img { display: block; width: 100%; aspect-ratio: 346 / 217; object-fit: cover; }
+#cards span { padding: 10px; }
+#cards small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+
+#setup-length { font-size: 20px; }
+#setup-moves { padding-left: 24px; }
+#setup-moves li { padding: 3px 0; }
+
+#player-top { display: grid; gap: 8px; }
+#player-top p { color: var(--muted); }
+#trainer {
+  position: relative;
+  height: clamp(280px, 50vh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #8a8f97;
+  touch-action: pan-y;
+}
+#trainer canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+#still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#caption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  background: rgb(11 11 13 / 88%);
+  font-weight: 600;
+  pointer-events: none;
+}
+#trainer-note { position: absolute; inset: 0 0 auto; padding: 10px 12px; background: rgb(11 11 13 / 88%); }
+#trainer-note:empty { display: none; }
+#clip-controls, #workout-controls { display: grid; gap: 12px; }
+#how { padding-left: 24px; }
+#how li { padding: 3px 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row button { padding-inline: 14px; }
+#play { min-width: 112px; }
+#seek { flex: 1 1 120px; min-width: 0; height: 44px; margin: 0; accent-color: var(--red); }
+#half[aria-pressed="true"] { border-color: var(--red); background: var(--red-dim); }
+
+#clock {
+  font-family: var(--mono);
+  font-size: clamp(88px, 28vw, 150px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+body[data-phase="rest"] #clock, body[data-phase="ready"] #clock { color: #8fd0ff; }
+#bar { height: 6px; background: var(--line); }
+#bar canvas { display: block; width: 100%; height: 6px; }
+#workout-controls .row button { flex: 1 1 90px; padding-inline: 6px; letter-spacing: 0.06em; white-space: nowrap; }
+
+/* During a workout only the workout shows, sized to fit one phone screen. */
+body.training main > header, body.training #credit, body.training #version, body.training #player-back { display: none; }
+body.training #trainer { height: clamp(190px, 38vh, 520px); }
+
+/* A sideways phone: the trainer on the left, the clock on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.training #player { grid-template: "top clock" auto "trainer clock" 1fr / 1.35fr 1fr; gap: 8px 16px; height: calc(100vh - 32px); height: calc(100dvh - 32px); }
+  body.training #player-top { grid-area: top; grid-template-columns: auto 1fr; align-items: baseline; gap: 12px; }
+  body.training #player-top h2 { font-size: 20px; }
+  body.training #trainer { grid-area: trainer; height: auto; min-height: 0; }
+  body.training #workout-controls { grid-area: clock; align-content: center; }
+  body.training #clock { font-size: min(34vh, 120px); }
+}

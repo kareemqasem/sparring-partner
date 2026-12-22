@@ -50,6 +50,30 @@ h1::before {
   box-shadow: 0 0 12px var(--red);
 }
 
+/* Fight and Train: the two halves of the app. Hidden while a round runs. */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 420px;
+  margin: 14px 0;
+  border: 1px solid var(--line-bright);
+}
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.tabs a[aria-current="page"] { background: var(--red-dim); color: #fff; }
+body.fighting .tabs,
+body.training .tabs { display: none; }
+
 #status {
   margin: 0 0 12px;
   color: var(--muted);

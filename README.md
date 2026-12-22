@@ -23,6 +23,7 @@ Version 1 goal: one working 3-minute round that scores hits and misses.
 - [x] Guard tracking: tells you when your hands drop
 - [x] Free sparring: the Ronin hunts your habits (and names the one it hunted after the round), five arenas, and a Master level
 - [x] The Path: a daily 15-minute lesson or trial through five rings (Earth, Water, Fire, Wind, Void), with progress saved on this device
+- [x] Train: eight exercises shown by a 3D trainer, and a guided workout of 1 to 3 rounds (30 seconds on, 30 seconds off)
 - [ ] Test and tune at home
 
 ## Run it
@@ -53,5 +54,10 @@ directly from a folder will not work. Either:
 - `src/skeleton.js`: draws the boxer as an anatomical skeleton over the camera picture
 - `src/session.js`: remembers a round for the replay and picks its highlights
 - `src/replay3d.js`: the 3D replay, drawn with its own small 3D camera onto an ordinary canvas
+- `train.html`, `train.css`, `src/train.js`: the Train page: exercise library and guided workout
+- `src/exercises.js`: the exercises' names, steps and captions
+- `src/workout.js`: the workout's order and timer
+- `src/trainer-moves.js`, `src/trainer3d.js`: how the 3D trainer moves, and how it is drawn (Three.js, in `vendor/three/`)
+- `assets/trainer/`: the 3D trainer's body, clothes and pictures
 - `tools/`: draws the opponent or a replay frame to a picture without a browser, for checking how things look
 - `tests/`: checks for move recognition and opponent behaviour, run with `npm test`
