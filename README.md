@@ -33,7 +33,7 @@ directly from a folder will not work. Either:
 
 - **GitHub Pages:** in the repo, go to Settings, then Pages, and deploy from
   the `main` branch. Open the address it gives you.
-- **On your laptop:** run `python3 -m http.server` in this folder and open
+- **On your laptop:** run `python3 -m http.server --bind 127.0.0.1` in this folder and open
   `http://localhost:8000`.
 
 ## Files

@@ -223,6 +223,8 @@ test("a calibration with the wrong shape is dropped", () => {
     { ...good, tuning: null },
     { ...good, scores: [1, 2] },
     { ...good, guard: 5 },
+    { ...good, guard: {} },
+    { ...good, guard: { leftDrop: { valueOf: null, toString: null }, rightDrop: 0.3, chin: 0.9, depth: 0 } },
     { ...good, stance: 7 },
     { version: 1 },
   ];

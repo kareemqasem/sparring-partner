@@ -251,7 +251,7 @@ Each event is reported at most once every 2 seconds per type, so one long drop i
 - [ ] **Step 3: Report.** Reuse the results panel: title "Calibration", one row per move, "6 / 6" style; append " · weak" to any move below 5. The `#again` button reads "Recalibrate" and starts calibration again. If `saveProfile` returned `false`, the detail line says "Couldn't save on this device. It will apply until you close the page."
 - [ ] **Step 4: Use the profile.** On camera start, `loadProfile(localStorage)`. Pass `profile?.tuning ?? {}` as `tuning` to `createMoveDetector`. After calibrating, rebuild the detector with the new tuning (make `run()` read it from a variable it can swap). With no profile, the status line ends with "Tip: press Calibrate so it learns your punches."
 - [ ] **Step 5: Run** `npm test`. Expected: all pass.
-- [ ] **Step 6: Check in the browser** (`python3 -m http.server`, open `http://localhost:8000`): start the camera, press Calibrate, follow the calls. Expected: the report appears with a score for all 10 moves, nothing is downloaded, and after reloading the page and starting the camera there is no "Tip" (the profile loaded). The owner does this check with their own camera.
+- [ ] **Step 6: Check in the browser** (`python3 -m http.server --bind 127.0.0.1`, open `http://localhost:8000`): start the camera, press Calibrate, follow the calls. Expected: the report appears with a score for all 10 moves, nothing is downloaded, and after reloading the page and starting the camera there is no "Tip" (the profile loaded). The owner does this check with their own camera.
 - [ ] **Step 7: Commit** `git commit -m "Calibrate move recognition from the page"`
 
 ### Task 7: Guard calls and the round summary

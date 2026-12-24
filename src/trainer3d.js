@@ -1,7 +1,7 @@
 // Draws the 3D trainer. Give it a box on the page, Three.js, the model file
 // and the picture addresses; it returns a few controls. The body, hair and
 // clothes come from MakeHuman's public-domain model (assets/trainer/README.md).
-import { createMoves } from "./trainer-moves.js?v=36";
+import { createMoves } from "./trainer-moves.js?v=37";
 
 export function createTrainer(stage, THREE, model, textures) {
   const T = THREE,
