@@ -76,3 +76,31 @@ test("a missing storage is handled", () => {
   assert.equal(loadProfile(null), null);
   assert.equal(saveProfile(null, PROFILE), false);
 });
+
+const GUARD = { leftDrop: 0.4, rightDrop: 0.35, chin: 0.9, depth: 0 };
+const BAD_GUARDS = [
+  5,
+  "x",
+  {},
+  { ...GUARD, leftDrop: { valueOf: null, toString: null } },
+  { ...GUARD, rightDrop: "0.35" },
+  { ...GUARD, chin: null },
+  { leftDrop: 0.4, rightDrop: 0.35, chin: 0.9 },
+];
+
+test("a real guard is kept, and a damaged one is dropped without losing the calibration", () => {
+  const storage = fakeStorage();
+  saveProfile(storage, { ...PROFILE, guard: GUARD });
+  assert.deepEqual(loadProfile(storage).guard, GUARD);
+  for (const guard of BAD_GUARDS) {
+    saveProfile(storage, { ...PROFILE, guard });
+    const loaded = loadProfile(storage);
+    assert.equal(loaded.guard, null, JSON.stringify(guard));
+    assert.deepEqual(loaded.tuning, PROFILE.tuning);
+  }
+});
+
+test("damaged scores count as weak instead of throwing", () => {
+  const scores = JSON.parse('{"jab":{"hit":{"valueOf":null,"toString":null}},"cross":{"hit":"9"},"left hook":{"hit":6}}');
+  assert.deepEqual(readiness(scores, ["jab", "cross", "left hook"]).weak, ["jab", "cross"]);
+});

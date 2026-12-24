@@ -1,15 +1,15 @@
 // The Train page: a library of exercises you can watch, and a guided workout
 // that runs them on a timer. It never uses the camera, and it doesn't touch
 // the Path, sparring or calibration.
-import { EXERCISES, exerciseById, captionAt } from "./exercises.js?v=36";
+import { EXERCISES, exerciseById, captionAt } from "./exercises.js?v=37";
 import {
   planWorkout, planSeconds, clockText, createWorkout, loadTrainChoices, saveTrainChoices, ROUND_CHOICES,
-} from "./workout.js?v=36";
-import { createTrainer } from "./trainer3d.js?v=36";
-import { CLIP_SECONDS } from "./trainer-moves.js?v=36";
+} from "./workout.js?v=37";
+import { createTrainer } from "./trainer3d.js?v=37";
+import { CLIP_SECONDS } from "./trainer-moves.js?v=37";
 
 const $ = (id) => document.getElementById(id);
-const VERSION = "?v=36";
+const VERSION = "?v=37";
 const MODEL = "assets/trainer/";
 
 // This device's storage, or null where the browser blocks it.

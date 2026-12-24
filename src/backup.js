@@ -4,11 +4,11 @@
 // (localStorage in the page, a fake in tests). Nothing here touches the
 // network: the code only ever goes where the boxer copies it.
 
-import { PROFILE_KEY, loadProfile } from "./profile.js?v=36";
-import { PATH_KEY, isValidProgress } from "./path.js?v=36";
-import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=36";
-import { SPARRING_KEY } from "./sparring-setup.js?v=36";
-import { VOICE_KEY, loadVoiceName } from "./voice.js?v=36";
+import { PROFILE_KEY, loadProfile, goodGuard } from "./profile.js?v=37";
+import { PATH_KEY, isValidProgress } from "./path.js?v=37";
+import { QUIZ_KEY, loadPassedWeek } from "./quiz.js?v=37";
+import { SPARRING_KEY } from "./sparring-setup.js?v=37";
+import { VOICE_KEY, loadVoiceName } from "./voice.js?v=37";
 
 export const BACKUP_KEYS = [PROFILE_KEY, PATH_KEY, QUIZ_KEY, SPARRING_KEY, VOICE_KEY];
 
@@ -24,11 +24,12 @@ const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // guard or scores is not worth restoring.
 function goodProfile(raw) {
   const p = loadProfile(one(PROFILE_KEY, raw));
+  const guard = JSON.parse(raw)?.guard; // as it was, before loadProfile tidied it
   return (
     p !== null &&
     plain(p.tuning) &&
     plain(p.scores) &&
-    (p.guard == null || plain(p.guard)) &&
+    (guard == null || goodGuard(guard)) &&
     (p.stance === undefined || typeof p.stance === "string")
   );
 }

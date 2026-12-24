@@ -1,7 +1,7 @@
 // The guided workout: which moves come in which order, and a timer for them.
 // Nothing here touches the page or the clock; the page passes the time in, in
 // milliseconds, so it can be tested without waiting.
-import { EXERCISES } from "./exercises.js?v=36";
+import { EXERCISES } from "./exercises.js?v=37";
 
 export const READY_SECONDS = 10;
 export const WORK_SECONDS = 30;
